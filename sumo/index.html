@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumo Robot Simülatörü – Robot Yarışma Simülatörleri</title>
+<meta name="description" content="Mini sumo robot yarışması için tarayıcıda çalışan, kurulum gerektirmeyen eğitim simülatörü. Sensörleri ve stratejiyi ayarla, kendi kodunu yaz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%23111'/%3E%3Crect x='22' y='22' width='20' height='20' rx='4' fill='%234fb3ff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b24; --panel2:#1d2430; --border:#2c3646; --text:#e6edf3; --muted:#a3b0c2;
+  --accent:#4fb3ff; --accent-ink:#04121f; --opp:#ff7a59; --good:#5ad17a; --warn:#ffb347; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role=tab]:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:.5rem 1rem;z-index:10}
+.skip:focus{left:0}
+header.top{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;padding:.9rem 1.25rem;border-bottom:1px solid var(--border);background:var(--panel)}
+header.top h1{margin:0;font-size:1.25rem}
+header.top p{margin:0;color:var(--muted);font-size:.9rem}
+.wrap{max-width:1280px;margin:0 auto;padding:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.card h2{margin:0 0 .6rem;font-size:1.05rem}
+.card h3{margin:1rem 0 .4rem;font-size:.95rem;color:var(--muted)}
+.stack{display:grid;gap:1rem}
+.scorebar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.score{font-size:1.5rem;font-weight:700;letter-spacing:.02em}
+.score .you{color:var(--accent)} .score .opp{color:var(--opp)}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);font-size:.85rem}
+#durum{min-height:1.5em;color:var(--text);font-weight:600}
+.canvas-box{width:100%;max-width:720px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#1a2030}
+canvas{display:block;width:100%;height:100%}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.75rem}
+button,select,input[type=number],textarea{font:inherit}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;min-height:40px;max-width:100%}
+label{color:var(--text)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:.5rem;align-items:center;margin:.45rem 0}
+.field.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.field output{min-width:4.2em;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.check{display:flex;gap:.5rem;align-items:center;margin:.5rem 0}
+.check input{width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.45rem .7rem}
+.stat .k{display:block;color:var(--muted);font-size:.8rem}
+.stat .v{font-weight:700;font-variant-numeric:tabular-nums}
+.v.on{color:var(--bad)} .v.seen{color:var(--warn)}
+.pwm{margin:.4rem 0}
+.pwm .lbl{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.bar{position:relative;height:14px;background:var(--panel2);border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.bar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
+.bar i.neg{background:var(--opp)}
+[role=tablist]{display:flex;gap:.25rem;margin-bottom:.75rem}
+[role=tab]{flex:1;border-radius:8px 8px 0 0;border-bottom:2px solid var(--border)}
+[role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#log{list-style:none;margin:0;padding:.4rem;height:220px;overflow:auto;background:#0b0f15;border:1px solid var(--border);border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace}
+#log li{padding:.1rem .3rem;border-bottom:1px dashed #1c2431}
+#log .t{color:var(--muted);margin-right:.5rem}
+#log .e{color:var(--bad)} #log .s{color:var(--warn)} #log .w{color:var(--good);font-weight:700}
+textarea#kod{width:100%;min-height:340px;resize:vertical;background:#0b0f15;color:#d7e3f4;border:1px solid var(--border);border-radius:8px;padding:.6rem;font:13px/1.5 ui-monospace,Consolas,monospace;tab-size:2;white-space:pre}
+#kodHata{display:none;margin-top:.5rem;padding:.6rem .8rem;border:1px solid var(--bad);background:#2a1519;color:#ffd5d5;border-radius:8px;white-space:pre-wrap}
+#kodHata.show{display:block}
+#kodTamam{margin-top:.5rem;color:var(--good);min-height:1.4em}
+.hint{color:var(--muted);font-size:.9rem}
+code{background:var(--panel2);padding:.05rem .35rem;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+details{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+details ol,details ul{margin:.5rem 0 .2rem 1.1rem;padding:0}
+footer{padding:1.5rem 1rem;text-align:center;color:var(--muted);font-size:.9rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#sim">Simülatöre atla</a>
+<header class="top">
+  <div>
+    <h1>Mini Sumo Robot Simülatörü</h1>
+    <p>Sensörlerini ayarla, stratejini seç ya da kendi kodunu yaz; rakibi dohyodan it!</p>
+  </div>
+  <nav aria-label="Gezinme"><a href="../index.html">← Tüm simülatörler</a></nav>
+</header>
+
+<div class="wrap">
+<main class="layout" id="sim">
+  <section class="card" aria-labelledby="sahaBaslik">
+    <h2 id="sahaBaslik" class="vh">Dohyo ve maç kontrolleri</h2>
+    <div class="scorebar">
+      <div class="score" aria-label="Skor"><span class="you">Sen <span id="skorSen">0</span></span> – <span class="opp"><span id="skorRakip">0</span> Rakip</span></div>
+      <span class="badge" id="turBilgi">Tur 1 / 3 (önce 2 galibiyet)</span>
+    </div>
+    <p id="durum" role="status" aria-live="polite">Hazır. “Başlat” düğmesine bas.</p>
+    <div class="canvas-box"><canvas id="cv" width="640" height="640" role="img" aria-label="Mini sumo ringi: mavi robot sen, turuncu robot rakip.">Tarayıcınız canvas desteklemiyor.</canvas></div>
+    <div class="controls" role="group" aria-label="Maç kontrolleri">
+      <button type="button" id="btnBaslat" class="primary">▶ Başlat</button>
+      <button type="button" id="btnDuraklat">⏸ Duraklat</button>
+      <button type="button" id="btnSifirla">↺ Sıfırla</button>
+      <label for="hiz">Hız:</label>
+      <select id="hiz" aria-label="Simülasyon hızı">
+        <option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        <option value="5">5×</option><option value="10">10×</option><option value="20">20×</option>
+      </select>
+      <label class="check" style="margin:0"><input type="checkbox" id="sensorGoster" checked> Sensörleri göster</label>
+    </div>
+    <p class="hint">Mavi robot sensin, turuncu robot rakip. Önce 2 turu kazanan maçı alır. Süre 60 sn’yi aşarsa tur berabere sayılır ve tekrarlanır.</p>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="canliBaslik">
+      <h2 id="canliBaslik">Canlı sensör verileri</h2>
+      <div class="grid2">
+        <div class="stat"><span class="k">Zemin sensörü – sol ön</span><span class="v" id="fsL">Siyah</span></div>
+        <div class="stat"><span class="k">Zemin sensörü – sağ ön</span><span class="v" id="fsR">Siyah</span></div>
+        <div class="stat"><span class="k">Mesafe – ön</span><span class="v" id="dF">—</span></div>
+        <div class="stat"><span class="k">Mesafe – sol / sağ</span><span class="v" id="dLR">— / —</span></div>
+        <div class="stat"><span class="k">Robot durumu</span><span class="v" id="rDurum">Bekliyor</span></div>
+        <div class="stat"><span class="k">Hız (ileri)</span><span class="v" id="rHiz">0 cm/sn</span></div>
+        <div class="stat"><span class="k">Rakibi ilk görme</span><span class="v" id="ilkGor">—</span></div>
+        <div class="stat"><span class="k">Tur süresi</span><span class="v" id="turSure">0,0 sn</span></div>
+      </div>
+      <h3>Motor PWM (−100 … +100)</h3>
+      <div class="pwm"><div class="lbl"><span id="lblPwmL">Sol motor</span><span id="valPwmL">0</span></div>
+        <div class="bar" role="progressbar" aria-labelledby="lblPwmL" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" id="barL"><i id="fillL"></i></div></div>
+      <div class="pwm"><div class="lbl"><span id="lblPwmR">Sağ motor</span><span id="valPwmR">0</span></div>
+        <div class="bar" role="progressbar" aria-labelledby="lblPwmR" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" id="barR"><i id="fillR"></i></div></div>
+    </section>
+
+    <section class="card" aria-labelledby="ayarBaslik">
+      <h2 id="ayarBaslik">Robot ve strateji ayarları</h2>
+      <div role="tablist" aria-label="Strateji modu">
+        <button type="button" role="tab" id="tabHazir" aria-selected="true" aria-controls="panelHazir">Hazır strateji</button>
+        <button type="button" role="tab" id="tabKod" aria-selected="false" aria-controls="panelKod" tabindex="-1">Kod modu</button>
+      </div>
+
+      <div id="panelHazir" role="tabpanel" aria-labelledby="tabHazir">
+        <h3>Arama</h3>
+        <div class="field sel"><label for="arama">Arama deseni</label>
+          <select id="arama"><option value="don">Yerinde dönme</option><option value="daire">Daire çizme</option><option value="zigzag">Zikzak</option></select></div>
+        <div class="field"><label for="aramaHiz">Arama hızı</label><input type="range" id="aramaHiz" min="20" max="80" step="5" value="40" data-unit=" PWM"><output id="aramaHizOut" for="aramaHiz">40 PWM</output></div>
+        <h3>Saldırı</h3>
+        <div class="field"><label for="saldiriHiz">Saldırı hızı</label><input type="range" id="saldiriHiz" min="30" max="100" step="5" value="85" data-unit=" PWM"><output id="saldiriHizOut" for="saldiriHiz">85 PWM</output></div>
+        <h3>Kenardan kaçış</h3>
+        <div class="field"><label for="geriSure">Geri gitme süresi</label><input type="range" id="geriSure" min="50" max="1000" step="50" value="350" data-unit=" ms"><output id="geriSureOut" for="geriSure">350 ms</output></div>
+        <div class="field"><label for="donAci">Dönüş açısı</label><input type="range" id="donAci" min="30" max="180" step="10" value="120" data-unit="°"><output id="donAciOut" for="donAci">120°</output></div>
+      </div>
+
+      <div id="panelKod" role="tabpanel" aria-labelledby="tabKod" hidden>
+        <p class="hint"><code>strateji(s)</code> fonksiyonu saniyede 60 kez çağrılır ve <code>{sol, sag}</code> (−100 … +100 PWM) döndürmelidir.</p>
+        <label for="kod" class="vh">Strateji kodu</label>
+        <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="kodYardim"></textarea>
+        <div class="controls">
+          <button type="button" id="btnKodUygula">✔ Kodu denetle ve uygula</button>
+          <button type="button" id="btnKodOrnek">Örneği geri yükle</button>
+        </div>
+        <div id="kodTamam" role="status" aria-live="polite"></div>
+        <div id="kodHata" role="alert"></div>
+        <details id="kodYardim"><summary>s nesnesi: kullanabileceğin değerler</summary>
+          <ul>
+            <li><code>s.zemin.sol</code>, <code>s.zemin.sag</code>: <code>true</code> ise o zemin sensörü beyaz kenar çizgisini görüyor.</li>
+            <li><code>s.mesafe.on</code>, <code>s.mesafe.sol</code>, <code>s.mesafe.sag</code>: rakibe uzaklık (cm). Rakip görünmüyorsa <code>999</code>.</li>
+            <li><code>s.zaman</code>: dövüş başladığından beri geçen süre (ms). <code>s.dt</code>: iki çağrı arası süre (ms).</li>
+            <li><code>s.yon</code>: tur başından beri toplam dönüş (derece, sağa dönüş pozitif). <code>s.hiz</code>: ileri hız (cm/sn).</li>
+            <li><code>s.menzil</code>: mesafe sensörü menzili (cm). <code>s.hafiza</code>: turun boyunca kalıcı boş bir nesne; durum bilgisini burada sakla.</li>
+            <li><code>Math</code> kullanılabilir. <code>window</code>, <code>document</code>, <code>fetch</code> gibi tarayıcı nesneleri kapalıdır.</li>
+          </ul>
+          <p class="hint"><strong>Dikkat:</strong> kodda sonsuz döngü (<code>while(true)</code>) yazarsan sekme donabilir; döngü yerine <code>s.hafiza</code> ile durum tut.</p>
+        </details>
+      </div>
+
+      <h3>Robotun donanımı</h3>
+      <div class="field"><label for="kutle">Robot kütlesi</label><input type="range" id="kutle" min="100" max="500" step="25" value="300" data-unit=" g"><output id="kutleOut" for="kutle">300 g</output></div>
+      <div class="field"><label for="menzil">Mesafe sensörü menzili</label><input type="range" id="menzil" min="5" max="80" step="5" value="40" data-unit=" cm"><output id="menzilOut" for="menzil">40 cm</output></div>
+      <div class="field"><label for="aci">Işın açısı (toplam)</label><input type="range" id="aci" min="5" max="60" step="5" value="20" data-unit="°"><output id="aciOut" for="aci">20°</output></div>
+      <div class="field"><label for="yanAci">Yan sensör yönü</label><input type="range" id="yanAci" min="20" max="90" step="5" value="45" data-unit="°"><output id="yanAciOut" for="yanAci">45°</output></div>
+
+      <h3>Rakip ve başlangıç</h3>
+      <div class="field sel"><label for="rakipTip">Rakip davranışı</label>
+        <select id="rakipTip"><option value="duran">Duran</option><option value="rastgele">Rastgele gezen</option><option value="saldirgan" selected>Agresif takipçi</option><option value="kenar">Kenar tutucu</option></select></div>
+      <div class="field"><label for="rakipKutle">Rakip kütlesi</label><input type="range" id="rakipKutle" min="100" max="500" step="25" value="300" data-unit=" g"><output id="rakipKutleOut" for="rakipKutle">300 g</output></div>
+      <div class="field sel"><label for="dizilim">Başlangıç dizilimi</label>
+        <select id="dizilim"><option value="karsi">Karşılıklı (rakibe bakıyor)</option><option value="yan">Rakip yan tarafta</option><option value="arka">Arkası dönük</option></select></div>
+      <label class="check" for="gecikme"><input type="checkbox" id="gecikme" checked> 5 saniyelik başlangıç gecikmesi (iki robot için de)</label>
+    </section>
+
+    <section class="card" aria-labelledby="logBaslik">
+      <h2 id="logBaslik">Olay günlüğü</h2>
+      <ul id="log" role="log" aria-live="off" aria-label="Olay günlüğü" tabindex="0"></ul>
+    </section>
+  </div>
+</main>
+
+<section class="card" id="deneyler" style="margin-top:1rem" aria-labelledby="deneyBaslik">
+  <h2 id="deneyBaslik">Ders deneyleri</h2>
+  <p class="hint">Her deneyde yalnızca <strong>bir</strong> ayarı değiştir, diğerlerini sabit tut. Sonuçları bir tabloya yaz ve yorumla. (Rastgelelik olduğu için her ayarı en az 5 kez dene.)</p>
+  <details>
+    <summary>Deney 1 – Sensör menzili ve ışın açısı rakibi bulmayı nasıl etkiler?</summary>
+    <ol>
+      <li>Rakip: <em>Duran</em>, dizilim: <em>Arkası dönük</em>, arama: <em>Yerinde dönme</em>, başlangıç gecikmesi kapalı.</li>
+      <li>Menzili 10, 20, 40 ve 80 cm yap. Her değer için 5 tur oynayıp “Rakibi ilk görme” süresini kaydet.</li>
+      <li>Aynı şeyi ışın açısı 10°, 30° ve 60° için tekrarla.</li>
+      <li><strong>Soru:</strong> Menzil iki katına çıkınca süre yarıya iniyor mu? Geniş açının dezavantajı ne olabilir? (İpucu: yan sensörlerin yönünü değiştir.)</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 2 – Arama desenleri: hangisi daha iyi?</summary>
+    <ol>
+      <li>Rakip: <em>Rastgele gezen</em>, dizilim: <em>Arkası dönük</em>.</li>
+      <li>Her desen (yerinde dönme, daire, zikzak) için 10 tur oyna; kazanma sayısını ve ortalama ilk görme süresini yaz.</li>
+      <li>Rakibi <em>Kenar tutucu</em> yaparak tekrarla.</li>
+      <li><strong>Soru:</strong> Hangi desen ringin ortasında kalıp rakibi bekliyor? Hangisi kenara daha çok yaklaşıyor ve neden daha çok “Kenar algılandı” kaydı üretiyor?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 3 – Kenardan kaçış ve saldırı hızı arasındaki denge</summary>
+    <ol>
+      <li>Rakip: <em>Agresif takipçi</em>. Saldırı hızını 50, 70 ve 100 PWM yap; her biri için 5 maç oyna.</li>
+      <li>Hızı 100’de bırakıp geri gitme süresini 50 ms ve 350 ms yap. Robot kaç kez kendi kendine ringden düşüyor?</li>
+      <li>Robot kütlesini 150 g ve 450 g yap. Ağır robot itişte avantajlı mı? Peki hızlanması nasıl değişiyor?</li>
+      <li><strong>Soru:</strong> “En hızlı” strateji neden her zaman “en iyi” strateji değildir?</li>
+    </ol>
+  </details>
+</section>
+</div>
+
+<footer>
+  <p><a href="../index.html">Robot Yarışma Simülatörleri</a> · <a href="https://github.com/ekzeybek/robot-yarisma-simulatorleri" rel="noopener">Kaynak kodu</a> · 0BSD lisansı</p>
+</footer>
+
+<script type="text/plain" id="varsayilanKod">// Varsayılan strateji: kenardan kaç, rakibi görürsen saldır, yoksa yerinde dön.
+// s.zemin.sol / s.zemin.sag  -> true ise beyaz kenar çizgisi görüldü
+// s.mesafe.on / .sol / .sag  -> rakibe uzaklık (cm), görünmüyorsa 999
+// Çıkış: { sol: -100..100, sag: -100..100 }  (PWM)
+function strateji(s) {
+  const h = s.hafiza;
+  if (!h.durum) { h.durum = 'ara'; h.t0 = 0; h.yon = 1; }
+
+  // 1) Kenar güvenliği en yüksek önceliktir
+  if (h.durum !== 'geri' && h.durum !== 'don' && (s.zemin.sol || s.zemin.sag)) {
+    h.durum = 'geri';
+    h.t0 = s.zaman;
+    if (s.zemin.sol && !s.zemin.sag) h.yon = 1;        // sol sensör gördü: sağa dön
+    else if (s.zemin.sag && !s.zemin.sol) h.yon = -1;  // sağ sensör gördü: sola dön
+    else h.yon = Math.random() < 0.5 ? 1 : -1;
+  }
+  if (h.durum === 'geri') {
+    if (s.zaman - h.t0 < 350) return { sol: -70, sag: -70 };
+    h.durum = 'don'; h.t0 = s.zaman;
+  }
+  if (h.durum === 'don') {
+    if (s.zaman - h.t0 < 500) return { sol: 60 * h.yon, sag: -60 * h.yon };
+    h.durum = 'ara';
+  }
+
+  // 2) Rakibi gördüysek ona doğru git
+  if (s.mesafe.on < 999)  return { sol: 85, sag: 85 };
+  if (s.mesafe.sol < 999) return { sol: -25, sag: 55 };  // rakip solda: sola dön
+  if (s.mesafe.sag < 999) return { sol: 55, sag: -25 };  // rakip sağda: sağa dön
+
+  // 3) Hiçbir şey görmüyoruz: yerinde dönerek ara
+  return { sol: 40, sag: -40 };
+}
+</script>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------- Sabitler (birimler: cm, sn, g) ---------- */
+var R_RING = 38.5, R_WHITE = 36, R_FALL = 37.5, ROBOT_R = 6;
+var DT = 1 / 120, CTRL_DT = 1 / 60;
+var MAX_V = 60, TRACK = 16, KF = 4000, MU = 0.8, MU_LAT = 0.6, G = 980, RATE_W = 3000;
+var FIGHT_LIMIT = 60, END_PAUSE = 1.6, NONE = 999;
+var DEG = Math.PI / 180;
+
+function $(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function angDiff(a, b) { var d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+function fmt1(n) { return n.toFixed(1).replace('.', ','); }
+
+/* ---------- Ayarlar ---------- */
+var cfg = {};
+function readCfg() {
+  var rs = document.querySelectorAll('input[type=range]');
+  for (var i = 0; i < rs.length; i++) { var o = $(rs[i].id + 'Out'); if (o) o.textContent = rs[i].value + (rs[i].getAttribute('data-unit') || ''); }
+  cfg.mass = +$('kutle').value; cfg.range = +$('menzil').value; cfg.beam = +$('aci').value; cfg.sideAngle = +$('yanAci').value;
+  cfg.search = $('arama').value; cfg.searchSpeed = +$('aramaHiz').value; cfg.attack = +$('saldiriHiz').value;
+  cfg.backMs = +$('geriSure').value; cfg.turnDeg = +$('donAci').value; cfg.delay = $('gecikme').checked;
+  cfg.opp = $('rakipTip').value; cfg.oppMass = +$('rakipKutle').value; cfg.layout = $('dizilim').value;
+  cfg.speed = +$('hiz').value; cfg.show = $('sensorGoster').checked;
+  P.mass = cfg.mass; O.mass = cfg.oppMass;
+}
+
+/* ---------- Robotlar ---------- */
+function mkRobot() { return { x: 0, y: 0, th: 0, th0: 0, vx: 0, vy: 0, w: 0, pwmL: 0, pwmR: 0, mass: 300, fallen: false, fallT: 0, ai: null }; }
+var P = mkRobot(), O = mkRobot();
+
+var sim = { phase: 'hazir', paused: false, t: 0, delayLeft: 0, round: 1, you: 0, opp: 0, endTimer: 0, acc: 0, tick: 0,
+  matchOver: false, firstSeen: null, mem: {}, bannerText: '', bannerT: 0 };
+var strat = { mode: 'hazir', fn: null, state: 'Bekliyor' };
+var prev = { fl: false, fr: false, sF: false, sL: false, sR: false, any: false, contact: false, state: '' };
+var last = null; // son sensör görüntüsü
+var snap = { fl: false, fr: false, d: { on: NONE, sol: NONE, sag: NONE }, vf: 0 };
+
+function placeRobots() {
+  var d = 15;
+  P.x = 0; P.y = d; O.x = 0; O.y = -d;
+  if (cfg.layout === 'karsi') { P.th = -Math.PI / 2; O.th = Math.PI / 2; }
+  else if (cfg.layout === 'yan') { P.th = 0; O.th = 0; }
+  else { P.th = Math.PI / 2; O.th = -Math.PI / 2; }
+  [P, O].forEach(function (r) { r.th0 = r.th; r.vx = r.vy = r.w = 0; r.pwmL = r.pwmR = 0; r.fallen = false; r.fallT = 0; });
+  O.ai = { st: 'normal', t0: 0, dir: 1, target: 0, wt: 0, wx: 0, wy: 0, k: 0.9 + 0.2 * Math.random() };
+}
+
+/* ---------- Duyargalar ---------- */
+function fp(r, fwd, lat) {
+  return [r.x + fwd * Math.cos(r.th) + lat * Math.sin(r.th), r.y + fwd * Math.sin(r.th) - lat * Math.cos(r.th)];
+}
+function floorSense(r) {
+  var a = fp(r, 4.5, 3.5), b = fp(r, 4.5, -3.5);
+  return [Math.hypot(a[0], a[1]) >= R_WHITE, Math.hypot(b[0], b[1]) >= R_WHITE];
+}
+function distOne(r, other, fwd, lat, ang) {
+  if (other.fallen) return NONE;
+  var o = fp(r, fwd, lat), dx = other.x - o[0], dy = other.y - o[1], d = Math.hypot(dx, dy);
+  var diff = Math.abs(angDiff(Math.atan2(dy, dx), r.th + ang));
+  var half = cfg.beam * DEG / 2 + (d > ROBOT_R ? Math.asin(ROBOT_R / d) : Math.PI / 2);
+  var surf = Math.max(0, d - ROBOT_R);
+  return (diff <= half && surf <= cfg.range) ? Math.round(surf * 10) / 10 : NONE;
+}
+function distSense(r, other) {
+  return { on: distOne(r, other, 4, 0, 0), sol: distOne(r, other, 3.5, 3, -cfg.sideAngle * DEG), sag: distOne(r, other, 3.5, -3, cfg.sideAngle * DEG) };
+}
+
+/* ---------- Rakip yapay zekâsı ---------- */
+function steerTo(o, tx, ty, speed) {
+  var e = angDiff(Math.atan2(ty - o.y, tx - o.x), o.th);
+  if (Math.abs(e) > 0.7) { var k = (e > 0 ? 1 : -1) * 55; o.pwmL = k; o.pwmR = -k; }
+  else { var kk = e * 60; o.pwmL = clamp(speed + kk, -100, 100); o.pwmR = clamp(speed - kk, -100, 100); }
+}
+function oppControl() {
+  var o = O, p = P, ai = o.ai, t = sim.t;
+  if (o.fallen) { o.pwmL = o.pwmR = 0; return; }
+  if (cfg.opp === 'duran') { o.pwmL = o.pwmR = 0; return; }
+  var fs = floorSense(o), fl = fs[0], fr = fs[1];
+  var dp = Math.hypot(p.x - o.x, p.y - o.y);
+  var aheadErr = Math.abs(angDiff(Math.atan2(p.y - o.y, p.x - o.x), o.th));
+  var committed = cfg.opp === 'saldirgan' && dp < 18 && aheadErr < 0.5 && !p.fallen;
+  if (ai.st === 'normal' && (fl || fr) && !committed) {
+    ai.st = 'geri'; ai.t0 = t; ai.dir = (fl && !fr) ? 1 : ((fr && !fl) ? -1 : (Math.random() < 0.5 ? 1 : -1));
+  }
+  if (ai.st === 'geri') {
+    if (t - ai.t0 >= 0.35) { ai.st = 'don'; ai.t0 = t; ai.target = o.th + ai.dir * 2.2; }
+    else { o.pwmL = o.pwmR = -70; return; }
+  }
+  if (ai.st === 'don') {
+    if ((ai.target - o.th) * ai.dir <= 0.05 || t - ai.t0 > 1.5) ai.st = 'normal';
+    else { o.pwmL = 60 * ai.dir; o.pwmR = -60 * ai.dir; return; }
+  }
+  if (cfg.opp === 'saldirgan') {
+    steerTo(o, p.x, p.y, 80 * ai.k);
+  } else if (cfg.opp === 'rastgele') {
+    ai.wt -= CTRL_DT;
+    if (ai.wt <= 0 || Math.hypot(ai.wx - o.x, ai.wy - o.y) < 5) {
+      var a = Math.random() * 2 * Math.PI, rr = Math.sqrt(Math.random()) * 24;
+      ai.wx = rr * Math.cos(a); ai.wy = rr * Math.sin(a); ai.wt = 1 + Math.random() * 2;
+    }
+    steerTo(o, ai.wx, ai.wy, 55 * ai.k);
+  } else { // kenar tutucu
+    if (dp < 20 && !p.fallen) steerTo(o, p.x, p.y, 80 * ai.k);
+    else {
+      var ang = Math.atan2(o.y, o.x) + 0.5;
+      steerTo(o, 26 * Math.cos(ang), 26 * Math.sin(ang), 45);
+    }
+  }
+}
+
+/* ---------- Öğrenci stratejisi: hazır ---------- */
+function builtinFactory() {
+  var st = 'ara', t0 = 0, dir = 1, target = 0, lastSide = 0, lastT = -9999;
+  var obj = { state: 'Arama' };
+  var NAMES = { ara: 'Arama', saldir: 'Saldırı', geri: 'Kenardan geri çekiliyor', don: 'Kenardan dönüyor' };
+  obj.fn = function (s) {
+    var c = cfg, el = s.zemin.sol, er = s.zemin.sag;
+    if (st !== 'geri' && st !== 'don' && (el || er)) {
+      st = 'geri'; t0 = s.zaman; dir = (el && !er) ? 1 : ((er && !el) ? -1 : (Math.random() < 0.5 ? 1 : -1));
+    }
+    var out = null;
+    if (st === 'geri') {
+      if (s.zaman - t0 >= c.backMs) { st = 'don'; t0 = s.zaman; target = s.yon + dir * c.turnDeg; }
+      else out = { sol: -70, sag: -70 };
+    }
+    if (!out && st === 'don') {
+      if ((target - s.yon) * dir <= 3 || s.zaman - t0 > 2000) st = 'ara';
+      else out = { sol: 60 * dir, sag: -60 * dir };
+    }
+    if (!out) {
+      if (s.mesafe.on < NONE) { st = 'saldir'; out = { sol: c.attack, sag: c.attack }; }
+      else if (s.mesafe.sol < NONE) { st = 'saldir'; lastSide = -1; lastT = s.zaman; out = { sol: -25, sag: 55 }; }
+      else if (s.mesafe.sag < NONE) { st = 'saldir'; lastSide = 1; lastT = s.zaman; out = { sol: 55, sag: -25 }; }
+      else {
+        st = 'ara';
+        var ss = c.searchSpeed;
+        if (lastSide && s.zaman - lastT < 1000) out = { sol: 45 * lastSide, sag: -45 * lastSide };
+        else if (c.search === 'don') out = { sol: ss, sag: -ss };
+        else if (c.search === 'daire') out = { sol: Math.min(100, ss * 1.5), sag: ss * 0.7 };
+        else { var ph = Math.floor(s.zaman / 600) % 2; out = ph === 0 ? { sol: Math.min(100, ss * 1.4), sag: ss * 0.4 } : { sol: ss * 0.4, sag: Math.min(100, ss * 1.4) }; }
+      }
+    }
+    obj.state = NAMES[st];
+    return out;
+  };
+  return obj;
+}
+
+/* ---------- Öğrenci stratejisi: kod modu ---------- */
+var BLOCKED = ['window', 'document', 'globalThis', 'self', 'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'Function', 'parent', 'top'];
+function compileUser(code) {
+  var body = '"use strict";' + code + '\n;return (typeof strateji === "function") ? strateji : undefined;';
+  var fn = new Function(BLOCKED.join(','), body);
+  var res = fn.apply(null, BLOCKED.map(function () { return undefined; }));
+  if (!res) { var e = new Error('strateji adında bir fonksiyon bulunamadı. Kodun function strateji(s) { ... return { sol: 0, sag: 0 }; } şeklinde olmalı.'); e.tr = true; throw e; }
+  return res;
+}
+function trErr(e) {
+  if (e && e.tr) return e.message;
+  var m = String((e && e.message) || e), name = (e && e.name) || 'Error', tr;
+  if (name === 'SyntaxError') tr = 'Sözdizimi hatası: kodda yazım hatası var (parantez, süslü parantez, tırnak veya virgülleri kontrol et). Ayrıntı: ' + m;
+  else if (name === 'ReferenceError') {
+    var mm = m.match(/^(\S+) is not defined/);
+    tr = mm ? 'Tanımsız değişken: "' + mm[1] + '" kullanılmadan önce tanımlanmalı (let/const ile). Büyük-küçük harfe de dikkat et.' : 'Referans hatası: ' + m;
+  } else if (name === 'TypeError') {
+    var m2 = m.match(/Cannot read propert(?:y|ies) of (\w+)/);
+    tr = 'Tür hatası: ' + m + (m2 ? ' — bir değişken boş (undefined/null) iken içindeki bir alana erişmeye çalışıyorsun.' : ' — bir değer beklediğin türde değil.');
+  } else if (name === 'RangeError') tr = 'Aralık hatası: ' + m;
+  else tr = name + ': ' + m;
+  var ln = e && e.stack ? String(e.stack).match(/<anonymous>:(\d+):\d+/) : null;
+  if (ln) { var n = +ln[1] - 2; if (n >= 1) tr += ' (satır ≈ ' + n + ')'; }
+  return tr;
+}
+function showCodeError(msg) { var el = $('kodHata'); el.textContent = msg ? 'Hata: ' + msg : ''; el.classList.toggle('show', !!msg); if (msg) $('kodTamam').textContent = ''; }
+function applyCode() {
+  try { var f = compileUser($('kod').value); showCodeError(''); $('kodTamam').textContent = 'Kod derlendi. Başlat’a basınca bu strateji kullanılır.'; try { localStorage.setItem('sumo-kod', $('kod').value); } catch (x) {} return f; }
+  catch (e) { showCodeError(trErr(e)); return null; }
+}
+
+/* ---------- Günlük ---------- */
+var logEl = $('log');
+function log(text, cls) {
+  var li = document.createElement('li');
+  var t = document.createElement('span'); t.className = 't'; t.textContent = (sim.phase === 'dovus' ? fmt1(sim.t) : '0,0') + ' sn';
+  var m = document.createElement('span'); if (cls) m.className = cls; m.textContent = text;
+  li.appendChild(t); li.appendChild(m); logEl.appendChild(li);
+  while (logEl.children.length > 150) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setStatus(t) { $('durum').textContent = t; }
+
+/* ---------- Denetleyiciler ---------- */
+function controllers() {
+  // Öğrenci
+  var fs = floorSense(P), ds = distSense(P, O);
+  var c = Math.cos(P.th), sn = Math.sin(P.th);
+  var vf = P.vx * c + P.vy * sn;
+  snap.fl = fs[0]; snap.fr = fs[1]; snap.d = ds; snap.vf = vf;
+  var s = { zaman: Math.round(sim.t * 1000), dt: Math.round(CTRL_DT * 10000) / 10, zemin: { sol: fs[0], sag: fs[1] },
+    mesafe: { on: ds.on, sol: ds.sol, sag: ds.sag }, yon: (P.th - P.th0) / DEG, hiz: Math.round(vf * 10) / 10, menzil: cfg.range, hafiza: sim.mem };
+  var out;
+  if (strat.mode === 'kod') {
+    try {
+      out = strat.fn(s);
+      if (!out || typeof out !== 'object' || typeof out.sol !== 'number' || typeof out.sag !== 'number' || !isFinite(out.sol) || !isFinite(out.sag)) {
+        var er = new Error('strateji() fonksiyonu { sol: sayı, sag: sayı } biçiminde bir nesne döndürmeli (örn. return { sol: 50, sag: 50 };). Şu an dönen değer: ' + (typeof out === 'object' ? JSON.stringify(out) : String(out))); er.tr = true; throw er;
+      }
+      strat.state = 'Kod modu';
+    } catch (e) { codeRuntimeError(e); return; }
+  } else {
+    out = strat.b.fn(s); strat.state = strat.b.state;
+  }
+  P.pwmL = clamp(out.sol, -100, 100); P.pwmR = clamp(out.sag, -100, 100);
+
+  // Olaylar
+  if (fs[0] && !prev.fl) log('Kenar algılandı (sol sensör)', 'e');
+  if (fs[1] && !prev.fr) log('Kenar algılandı (sağ sensör)', 'e');
+  var sF = ds.on < NONE, sL = ds.sol < NONE, sR = ds.sag < NONE, any = sF || sL || sR;
+  if (any && !prev.any) log('Rakip görüldü (' + (sF ? 'ön, ' + fmt1(ds.on) + ' cm' : (sL ? 'sol' : 'sağ')) + ')', 's');
+  if (!any && prev.any) log('Rakip kaybedildi');
+  if (any && sim.firstSeen === null) sim.firstSeen = sim.t;
+  if (strat.state !== prev.state) { if (strat.mode === 'hazir') log('Durum: ' + strat.state); prev.state = strat.state; }
+  prev.fl = fs[0]; prev.fr = fs[1]; prev.sF = sF; prev.sL = sL; prev.sR = sR; prev.any = any;
+  oppControl();
+}
+function codeRuntimeError(e) {
+  var msg = trErr(e);
+  showCodeError(msg);
+  log('Kod hatası: ' + msg, 'e');
+  sim.phase = 'hazir'; sim.paused = false; placeRobots();
+  setStatus('Kodunda hata var, tur durduruldu. Hatayı düzeltip tekrar Başlat’a bas.');
+  updateButtons();
+}
+
+/* ---------- Fizik ---------- */
+function motor(r, dt) {
+  if (r.fallen) { r.x += r.vx * dt; r.y += r.vy * dt; r.vx *= 0.99; r.vy *= 0.99; return; }
+  var vdL = r.pwmL / 100 * MAX_V, vdR = r.pwmR / 100 * MAX_V;
+  var vd = (vdL + vdR) / 2, wd = (vdL - vdR) / TRACK;
+  var c = Math.cos(r.th), s = Math.sin(r.th);
+  var vf = r.vx * c + r.vy * s, vl = -r.vx * s + r.vy * c;
+  var F = KF * (vd - vf), Fmax = MU * r.mass * G;
+  F = clamp(F, -Fmax, Fmax);
+  vf += F / r.mass * dt;
+  var dv = MU_LAT * G * dt;
+  vl = Math.abs(vl) <= dv ? 0 : vl - (vl > 0 ? 1 : -1) * dv;
+  r.vx = vf * c - vl * s; r.vy = vf * s + vl * c;
+  r.w += (wd - r.w) * Math.min(1, RATE_W / r.mass * dt);
+  r.th += r.w * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+}
+function collide() {
+  if (P.fallen || O.fallen) { prev.contact = false; return; }
+  var dx = O.x - P.x, dy = O.y - P.y, d = Math.hypot(dx, dy), min = 2 * ROBOT_R;
+  if (d >= min) { if (d > min + 0.3) prev.contact = false; return; }
+  if (d < 1e-6) { dx = 1; dy = 0; d = 1e-6; }
+  var nx = dx / d, ny = dy / d, ov = min - d, im1 = 1 / P.mass, im2 = 1 / O.mass, is = im1 + im2;
+  P.x -= nx * ov * im1 / is; P.y -= ny * ov * im1 / is; O.x += nx * ov * im2 / is; O.y += ny * ov * im2 / is;
+  var vn = (O.vx - P.vx) * nx + (O.vy - P.vy) * ny;
+  if (vn < 0) { var j = -(1 + 0.05) * vn / is; P.vx -= j * im1 * nx; P.vy -= j * im1 * ny; O.vx += j * im2 * nx; O.vy += j * im2 * ny; }
+  if (!prev.contact) { prev.contact = true; log('Temas: robotlar itişiyor'); }
+}
+function checkFall() {
+  var pf = !P.fallen && Math.hypot(P.x, P.y) > R_FALL, of = !O.fallen && Math.hypot(O.x, O.y) > R_FALL;
+  if (pf) { P.fallen = true; P.pwmL = P.pwmR = 0; log('Senin robotun ringden düştü', 'e'); }
+  if (of) { O.fallen = true; O.pwmL = O.pwmR = 0; log('Rakip ringden düştü', 's'); }
+  if (pf && of) endRound(0); else if (pf) endRound(-1); else if (of) endRound(1);
+}
+function endRound(winner) {
+  sim.phase = 'tur_bitti'; sim.endTimer = END_PAUSE; sim.acc = 0;
+  var rn = sim.round, msg;
+  if (winner === 0) {
+    msg = sim.t >= FIGHT_LIMIT ? 'Süre doldu: berabere, tur tekrarlanacak.' : 'İkisi de düştü: berabere, tur tekrarlanacak.';
+    log(msg);
+  } else {
+    if (winner > 0) sim.you++; else sim.opp++;
+    msg = 'Tur ' + rn + ': ' + (winner > 0 ? 'Sen kazandın!' : 'Rakip kazandı.');
+    log(msg, 'w'); sim.round++;
+    if (sim.you >= 2 || sim.opp >= 2) {
+      sim.matchOver = true; sim.phase = 'mac_bitti';
+      msg = sim.you > sim.opp ? 'Maç bitti: SEN KAZANDIN! (' + sim.you + '–' + sim.opp + ')' : 'Maç bitti: rakip kazandı (' + sim.opp + '–' + sim.you + ').';
+      log(msg, 'w');
+    }
+  }
+  sim.bannerText = msg; setStatus(msg); updateScore(); updateButtons();
+}
+
+function physicsStep() {
+  if (sim.phase === 'gecikme') {
+    sim.delayLeft -= DT;
+    if (sim.delayLeft <= 0) { sim.phase = 'dovus'; sim.t = 0; sim.firstSeen = null; log('Dövüş başladı!', 'w'); setStatus('Dövüş sürüyor…'); }
+    return;
+  }
+  sim.t += DT;
+  if ((sim.tick++ & 1) === 0) { controllers(); if (sim.phase !== 'dovus') return; }
+  motor(P, DT); motor(O, DT);
+  collide(); checkFall();
+  if (sim.phase === 'dovus' && sim.t >= FIGHT_LIMIT) endRound(0);
+}
+
+/* ---------- Akış ---------- */
+function prepareStrategy() {
+  sim.mem = {};
+  strat.mode = $('tabKod').getAttribute('aria-selected') === 'true' ? 'kod' : 'hazir';
+  if (strat.mode === 'kod') {
+    var f = applyCode();
+    if (!f) { setStatus('Kodunda hata var. Hatayı düzeltip tekrar dene.'); return false; }
+    strat.fn = f; strat.state = 'Kod modu';
+  } else { strat.b = builtinFactory(); strat.state = 'Arama'; }
+  prev = { fl: false, fr: false, sF: false, sL: false, sR: false, any: false, contact: false, state: '' };
+  return true;
+}
+function beginRound() {
+  placeRobots(); sim.t = 0; sim.tick = 0; sim.firstSeen = null; sim.acc = 0; sim.paused = false; sim.bannerText = '';
+  log('Tur ' + sim.round + ' başlıyor');
+  if (cfg.delay) { sim.phase = 'gecikme'; sim.delayLeft = 5; setStatus('Başlangıç gecikmesi: robotlar 5 saniye bekliyor…'); }
+  else { sim.phase = 'dovus'; log('Dövüş başladı!', 'w'); setStatus('Dövüş sürüyor…'); }
+  updateButtons();
+}
+function resetMatch() {
+  sim.you = 0; sim.opp = 0; sim.round = 1; sim.matchOver = false; sim.phase = 'hazir'; sim.paused = false; sim.t = 0; sim.firstSeen = null; sim.bannerText = '';
+  logEl.innerHTML = '';
+  placeRobots(); log('Maç sıfırlandı');
+  setStatus('Hazır. “Başlat” düğmesine bas.'); updateScore(); updateButtons();
+}
+function nextRound() {
+  if (!prepareStrategy()) { sim.phase = 'hazir'; placeRobots(); updateButtons(); return; }
+  beginRound();
+}
+function onStart() {
+  if (sim.matchOver) resetMatch();
+  if (sim.paused) { sim.paused = false; log('Devam ediliyor'); setStatus(sim.phase === 'gecikme' ? 'Başlangıç gecikmesi…' : 'Dövüş sürüyor…'); updateButtons(); return; }
+  if (sim.phase === 'hazir') { if (prepareStrategy()) beginRound(); }
+}
+function onPause() {
+  if ((sim.phase === 'gecikme' || sim.phase === 'dovus') && !sim.paused) { sim.paused = true; log('Duraklatıldı'); setStatus('Duraklatıldı. Devam etmek için “Başlat”a bas.'); updateButtons(); }
+}
+function updateButtons() {
+  var running = (sim.phase === 'gecikme' || sim.phase === 'dovus') && !sim.paused;
+  $('btnBaslat').disabled = running || sim.phase === 'tur_bitti';
+  $('btnBaslat').textContent = sim.paused ? '▶ Devam' : (sim.matchOver ? '▶ Yeni maç' : '▶ Başlat');
+  $('btnDuraklat').disabled = !running;
+}
+function updateScore() {
+  $('skorSen').textContent = sim.you; $('skorRakip').textContent = sim.opp;
+  $('turBilgi').textContent = sim.matchOver ? 'Maç bitti' : 'Tur ' + Math.min(sim.round, 3) + ' / 3 (önce 2 galibiyet)';
+}
+function advance(real) {
+  if (P.fallen) P.fallT += real; if (O.fallen) O.fallT += real;
+  if (sim.phase === 'tur_bitti') { sim.endTimer -= real; if (sim.endTimer <= 0) nextRound(); return; }
+  if (sim.phase !== 'gecikme' && sim.phase !== 'dovus') return;
+  if (sim.paused) return;
+  sim.acc += real * cfg.speed;
+  var n = 0;
+  while (sim.acc >= DT && n < 3000 && (sim.phase === 'gecikme' || sim.phase === 'dovus')) { physicsStep(); sim.acc -= DT; n++; }
+}
+
+/* ---------- Çizim ---------- */
+var cv = $('cv'), ctx = cv.getContext('2d'), VIEW = 90;
+function fit() {
+  var dpr = window.devicePixelRatio || 1, w = Math.max(200, Math.round(cv.clientWidth * dpr));
+  if (cv.width !== w) { cv.width = w; cv.height = w; }
+}
+function drawRobot(r, color, dark, isPlayer) {
+  var k = r.fallen ? Math.max(0, 1 - r.fallT / 0.7) : 1;
+  if (k <= 0) return;
+  ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.th); ctx.scale(k, k);
+  if (isPlayer && cfg.show && !r.fallen) {
+    var cones = [[4, 0, 0, snap.d.on], [3.5, 3, -cfg.sideAngle * DEG, snap.d.sol], [3.5, -3, cfg.sideAngle * DEG, snap.d.sag]];
+    cones.forEach(function (c) {
+      ctx.save(); ctx.translate(c[0], -c[1]); ctx.rotate(c[2]);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, cfg.range + ROBOT_R * 0, -cfg.beam * DEG / 2, cfg.beam * DEG / 2); ctx.closePath();
+      var hit = c[3] < NONE;
+      ctx.fillStyle = hit ? 'rgba(255,190,60,0.35)' : 'rgba(79,179,255,0.12)'; ctx.fill();
+      ctx.strokeStyle = hit ? 'rgba(255,190,60,0.9)' : 'rgba(79,179,255,0.4)'; ctx.lineWidth = 0.25; ctx.stroke();
+      ctx.restore();
+    });
+  }
+  ctx.fillStyle = dark; ctx.fillRect(-4, -6, 8, 2); ctx.fillRect(-4, 4, 8, 2);
+  ctx.fillStyle = color; ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-5, -5, 10, 10, 1.2); else ctx.rect(-5, -5, 10, 10);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(5, -5, 1.1, 10);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-4, -3, 5, 6);
+  if (isPlayer) {
+    var fs = [[4.5, -3.5, snap.fl], [4.5, 3.5, snap.fr]];
+    fs.forEach(function (f) { ctx.beginPath(); ctx.arc(f[0], f[1], 0.9, 0, 7); ctx.fillStyle = f[2] ? '#ff4d4d' : '#5ad17a'; ctx.fill(); });
+  }
+  ctx.restore();
+}
+function render() {
+  fit();
+  var W = cv.width, sc = W / VIEW;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1a2030'; ctx.fillRect(0, 0, W, W);
+  ctx.setTransform(sc, 0, 0, sc, W / 2, W / 2);
+  // dohyo
+  ctx.beginPath(); ctx.arc(0, 0, R_RING + 1.2, 0, 7); ctx.fillStyle = '#10141d'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, R_RING, 0, 7); ctx.fillStyle = '#f4f4f4'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, R_WHITE, 0, 7); ctx.fillStyle = '#0a0a0a'; ctx.fill();
+  ctx.fillStyle = '#b4572b'; ctx.fillRect(-5, -8.5, 10, 1); ctx.fillRect(-5, 7.5, 10, 1);
+  drawRobot(O, '#ff7a59', '#3a1b12', false);
+  drawRobot(P, '#4fb3ff', '#0e2a40', true);
+  // yazılar
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (sim.phase === 'gecikme') {
+    ctx.font = 'bold ' + Math.round(W * 0.16) + 'px system-ui,sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText(String(Math.ceil(Math.max(0, sim.delayLeft))), W / 2, W / 2);
+  } else if ((sim.phase === 'tur_bitti' || sim.phase === 'mac_bitti') && sim.bannerText) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, W * 0.43, W, W * 0.14);
+    ctx.font = 'bold ' + Math.round(W * 0.045) + 'px system-ui,sans-serif'; ctx.fillStyle = '#fff';
+    ctx.fillText(sim.bannerText, W / 2, W / 2, W * 0.95);
+  } else if (sim.paused) {
+    ctx.font = 'bold ' + Math.round(W * 0.08) + 'px system-ui,sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText('DURAKLATILDI', W / 2, W / 2);
+  }
+}
+
+/* ---------- Canlı veri paneli ---------- */
+var hudT = 0;
+function setBar(id, v) {
+  var el = $('fill' + id), bar = $('bar' + id), w = Math.abs(v) / 100 * 50;
+  el.style.width = w + '%'; el.style.left = v >= 0 ? '50%' : (50 - w) + '%'; el.className = v < 0 ? 'neg' : '';
+  bar.setAttribute('aria-valuenow', String(Math.round(v)));
+  $('valPwm' + id).textContent = String(Math.round(v));
+}
+function hud() {
+  var fl = snap.fl, fr = snap.fr, d = snap.d;
+  function setF(id, on) { var e = $(id); e.textContent = on ? 'Beyaz (kenar!)' : 'Siyah'; e.className = 'v' + (on ? ' on' : ''); }
+  setF('fsL', fl); setF('fsR', fr);
+  function dd(v) { return v < NONE ? fmt1(v) + ' cm' : '—'; }
+  var f = $('dF'); f.textContent = dd(d.on); f.className = 'v' + (d.on < NONE ? ' seen' : '');
+  $('dLR').textContent = dd(d.sol) + ' / ' + dd(d.sag);
+  $('rDurum').textContent = (sim.phase === 'gecikme') ? 'Başlangıç gecikmesi' : (sim.phase === 'dovus' ? strat.state : (sim.phase === 'hazir' ? 'Bekliyor' : 'Tur bitti'));
+  $('rHiz').textContent = Math.round(snap.vf) + ' cm/sn';
+  $('ilkGor').textContent = sim.firstSeen === null ? '—' : fmt1(sim.firstSeen) + ' sn';
+  $('turSure').textContent = fmt1(sim.t) + ' sn';
+  setBar('L', P.pwmL); setBar('R', P.pwmR);
+  cv.setAttribute('aria-label', 'Mini sumo ringi. Mavi robot sen, turuncu robot rakip. Skor ' + sim.you + ' - ' + sim.opp + '. ' + (sim.bannerText || $('durum').textContent));
+}
+
+var lastTs = null;
+function frame(ts) {
+  var real = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  try { advance(real); } catch (e) { console.error(e); }
+  render();
+  hudT -= real; if (hudT <= 0) { hudT = 0.1; hud(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Olay bağlama ---------- */
+function selectTab(kod) {
+  $('tabKod').setAttribute('aria-selected', kod ? 'true' : 'false'); $('tabHazir').setAttribute('aria-selected', kod ? 'false' : 'true');
+  $('tabKod').tabIndex = kod ? 0 : -1; $('tabHazir').tabIndex = kod ? -1 : 0;
+  $('panelKod').hidden = !kod; $('panelHazir').hidden = kod;
+}
+$('tabHazir').addEventListener('click', function () { selectTab(false); });
+$('tabKod').addEventListener('click', function () { selectTab(true); });
+document.querySelector('[role=tablist]').addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var k = $('tabKod').getAttribute('aria-selected') !== 'true'; selectTab(k); (k ? $('tabKod') : $('tabHazir')).focus(); }
+});
+$('btnBaslat').addEventListener('click', onStart);
+$('btnDuraklat').addEventListener('click', onPause);
+$('btnSifirla').addEventListener('click', resetMatch);
+$('btnKodUygula').addEventListener('click', applyCode);
+$('btnKodOrnek').addEventListener('click', function () { $('kod').value = $('varsayilanKod').textContent; showCodeError(''); $('kodTamam').textContent = 'Örnek kod geri yüklendi.'; });
+var inputs = document.querySelectorAll('input,select');
+for (var i = 0; i < inputs.length; i++) {
+  inputs[i].addEventListener('input', function () { readCfg(); });
+  inputs[i].addEventListener('change', function () { readCfg(); if (sim.phase === 'hazir') placeRobots(); });
+}
+
+/* ---------- Başlangıç ---------- */
+var saved = null; try { saved = localStorage.getItem('sumo-kod'); } catch (x) {}
+$('kod').value = saved || $('varsayilanKod').textContent;
+readCfg(); placeRobots(); updateScore(); updateButtons();
+log('Hazır. Ayarları yap ve Başlat’a bas.');
+if (window.ResizeObserver) new ResizeObserver(fit).observe(cv);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
