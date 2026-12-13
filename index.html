@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Yarışma Simülatörleri</title>
+<meta name="description" content="Robot yarışmaları için tarayıcıda çalışan, kurulum gerektirmeyen, Türkçe eğitim simülatörleri: sumo, çizgi izleyen, labirent, denge ve daha fazlası.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%23111'/%3E%3Crect x='22' y='22' width='20' height='20' rx='4' fill='%234fb3ff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0e1117;--panel:#161b24;--panel2:#1d2430;--border:#2c3646;--text:#e6edf3;--muted:#a3b0c2;--accent:#4fb3ff;--accent-ink:#04121f;--warn:#ffb347;--good:#5ad17a}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--warn);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:.5rem 1rem;z-index:10}
+.skip:focus{left:0}
+header.hero{padding:2.5rem 1.25rem 1.5rem;text-align:center;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#141b27,var(--bg))}
+header.hero h1{margin:0 0 .5rem;font-size:clamp(1.6rem,4vw,2.4rem)}
+header.hero p{margin:0 auto;max-width:46rem;color:var(--muted)}
+main{max-width:1100px;margin:0 auto;padding:1.5rem 1rem}
+h2{font-size:1.2rem;margin:0 0 1rem}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}
+.card{display:flex;flex-direction:column;gap:.6rem;height:100%;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1.1rem}
+.card h3{margin:0;font-size:1.1rem}
+.card p{margin:0;color:var(--muted);flex:1}
+.ico{font-size:2rem;line-height:1}
+.badge{align-self:flex-start;padding:.1rem .65rem;border-radius:999px;font-size:.8rem;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+.badge.ok{color:var(--good);border-color:#2e6b44}
+.badge.ext{color:var(--accent);border-color:#2b5f86}
+.active{border-color:#2b5f86}
+.btn{display:inline-block;text-align:center;padding:.6rem 1rem;min-height:44px;border-radius:8px;text-decoration:none;font-weight:700;background:var(--accent);color:var(--accent-ink)}
+.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--border);font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.links{display:flex;flex-wrap:wrap;gap:.5rem}
+.soon{opacity:.75;border-style:dashed}
+.about{margin-top:2rem;color:var(--muted)}
+.about h2{color:var(--text)}
+footer{padding:1.5rem 1rem 2rem;text-align:center;color:var(--muted);font-size:.9rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<a class="skip" href="#simulatorler">Simülatörlere atla</a>
+<header class="hero">
+  <h1>Robot Yarışma Simülatörleri</h1>
+  <p>Robot yarışmalarına hazırlanan öğrenciler ve öğretmenler için tarayıcıda çalışan eğitim simülatörleri. Kurulum yok, internet bağlantısı gerekmez; Türkçe arayüz, açık kaynak (0BSD).</p>
+</header>
+<main>
+  <h2 id="simulatorler">Simülatörler</h2>
+  <ul class="grid" aria-labelledby="simulatorler">
+    <li>
+      <article class="card active" aria-labelledby="k-sumo">
+        <div class="ico" aria-hidden="true">🤖</div>
+        <span class="badge ok">Kullanıma hazır</span>
+        <h3 id="k-sumo">Sumo robot</h3>
+        <p>Mini sumo dohyosunda zemin ve mesafe sensörlerini ayarla, arama–saldırı–kenardan kaçış stratejisini seç ya da kendi <code>strateji()</code> kodunu yaz.</p>
+        <div class="links"><a class="btn" href="sumo/index.html">Simülatörü aç</a></div>
+      </article>
+    </li>
+    <li>
+      <article class="card active" aria-labelledby="k-pid">
+        <div class="ico" aria-hidden="true">〰️</div>
+        <span class="badge ext">Ayrı proje</span>
+        <h3 id="k-pid">Çizgi izleyen robot (PID)</h3>
+        <p>PID katsayılarını (Kp, Ki, Kd) değiştirerek çizgi izleyen robotun davranışını gör. Ayrı bir depoda yayınlanır.</p>
+        <div class="links">
+          <a class="btn" href="https://ekzeybek.github.io/cizgi-izleyen-robot-pid/" rel="noopener">Simülatörü aç</a>
+          <a class="btn alt" href="https://github.com/ekzeybek/cizgi-izleyen-robot-pid" rel="noopener">GitHub deposu</a>
+        </div>
+      </article>
+    </li>
+    <li>
+      <article class="card soon" aria-labelledby="k-labirent">
+        <div class="ico" aria-hidden="true">🧩</div>
+        <span class="badge">Yakında</span>
+        <h3 id="k-labirent">Labirent çözen robot</h3>
+        <p>Sağ el kuralı ve taşma (flood-fill) algoritmasını aynı labirentte karşılaştır.</p>
+      </article>
+    </li>
+    <li>
+      <article class="card soon" aria-labelledby="k-denge">
+        <div class="ico" aria-hidden="true">⚖️</div>
+        <span class="badge">Yakında</span>
+        <h3 id="k-denge">Denge robotu</h3>
+        <p>Ters sarkaç modelinde PID ile dengede durmayı dene.</p>
+      </article>
+    </li>
+    <li>
+      <article class="card soon" aria-labelledby="k-engel">
+        <div class="ico" aria-hidden="true">🚧</div>
+        <span class="badge">Yakında</span>
+        <h3 id="k-engel">Engelden kaçan robot</h3>
+        <p>Ultrasonik mesafe sensörüyle engelleri aşan bir kontrol algoritması yaz.</p>
+      </article>
+    </li>
+    <li>
+      <article class="card soon" aria-labelledby="k-kol">
+        <div class="ico" aria-hidden="true">🦾</div>
+        <span class="badge">Yakında</span>
+        <h3 id="k-kol">Robot kol kinematiği</h3>
+        <p>Eklem açılarını değiştirerek ileri ve ters kinematiği görsel olarak öğren.</p>
+      </article>
+    </li>
+  </ul>
+
+  <section class="about" aria-labelledby="hakkinda">
+    <h2 id="hakkinda">Proje hakkında</h2>
+    <p>Her simülatör tek bir HTML dosyasıdır; dış kütüphane, yazı tipi veya CDN kullanmaz. Depoyu indirip <code>index.html</code> dosyasını çift tıklayarak internetsiz de çalıştırabilirsin. Katkı vermek için <a href="https://github.com/ekzeybek/robot-yarisma-simulatorleri/blob/main/CONTRIBUTING.md" rel="noopener">katkı rehberine</a> bak.</p>
+  </section>
+</main>
+<footer>
+  <p><a href="https://github.com/ekzeybek/robot-yarisma-simulatorleri" rel="noopener">GitHub deposu</a> · 0BSD lisansı · © 2026 Enderhan Kocazeybek</p>
+</footer>
+</body>
+</html>
