@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Kol Kinematiği Simülatörü – Robot Yarışma Simülatörleri</title>
+<meta name="description" content="Düzlemsel robot kol için tarayıcıda çalışan eğitim simülatörü. Eklem açılarıyla ileri kinematiği, hedefe tıklayarak ters kinematiği öğren; 40 mm küplerle al-bırak görevi yap.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%23111'/%3E%3Crect x='22' y='22' width='20' height='20' rx='4' fill='%234fb3ff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b24; --panel2:#1d2430; --border:#2c3646; --text:#e6edf3; --muted:#a3b0c2;
+  --accent:#4fb3ff; --accent-ink:#04121f; --opp:#ff7a59; --good:#5ad17a; --warn:#ffb347; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role=tab]:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:.5rem 1rem;z-index:10}
+.skip:focus{left:0}
+header.top{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;padding:.9rem 1.25rem;border-bottom:1px solid var(--border);background:var(--panel)}
+header.top h1{margin:0;font-size:1.25rem}
+header.top p{margin:0;color:var(--muted);font-size:.9rem}
+.wrap{max-width:1280px;margin:0 auto;padding:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.card h2{margin:0 0 .6rem;font-size:1.05rem}
+.card h3{margin:1rem 0 .4rem;font-size:.95rem;color:var(--muted)}
+.stack{display:grid;gap:1rem}
+.scorebar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.score{font-size:1.5rem;font-weight:700;letter-spacing:.02em}
+.score .you{color:var(--accent)} .score .opp{color:var(--opp)}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);font-size:.85rem}
+#durum{min-height:1.5em;color:var(--text);font-weight:600}
+.canvas-box{width:100%;max-width:720px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#1a2030}
+canvas{display:block;width:100%;height:100%}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.75rem}
+button,select,input[type=number],textarea{font:inherit}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;min-height:40px;max-width:100%}
+label{color:var(--text)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:.5rem;align-items:center;margin:.45rem 0}
+.field.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.field output{min-width:4.2em;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.check{display:flex;gap:.5rem;align-items:center;margin:.5rem 0}
+.check input{width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.45rem .7rem}
+.stat .k{display:block;color:var(--muted);font-size:.8rem}
+.stat .v{font-weight:700;font-variant-numeric:tabular-nums}
+.v.on{color:var(--bad)} .v.seen{color:var(--warn)}
+.pwm{margin:.4rem 0}
+.pwm .lbl{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.bar{position:relative;height:14px;background:var(--panel2);border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.bar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
+.bar i.neg{background:var(--opp)}
+[role=tablist]{display:flex;gap:.25rem;margin-bottom:.75rem}
+[role=tab]{flex:1;border-radius:8px 8px 0 0;border-bottom:2px solid var(--border)}
+[role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#log{list-style:none;margin:0;padding:.4rem;height:220px;overflow:auto;background:#0b0f15;border:1px solid var(--border);border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace}
+#log li{padding:.1rem .3rem;border-bottom:1px dashed #1c2431}
+#log .t{color:var(--muted);margin-right:.5rem}
+#log .e{color:var(--bad)} #log .s{color:var(--warn)} #log .w{color:var(--good);font-weight:700}
+textarea#kod{width:100%;min-height:340px;resize:vertical;background:#0b0f15;color:#d7e3f4;border:1px solid var(--border);border-radius:8px;padding:.6rem;font:13px/1.5 ui-monospace,Consolas,monospace;tab-size:2;white-space:pre}
+#kodHata{display:none;margin-top:.5rem;padding:.6rem .8rem;border:1px solid var(--bad);background:#2a1519;color:#ffd5d5;border-radius:8px;white-space:pre-wrap}
+#kodHata.show{display:block}
+#kodTamam{margin-top:.5rem;color:var(--good);min-height:1.4em}
+.hint{color:var(--muted);font-size:.9rem}
+code{background:var(--panel2);padding:.05rem .35rem;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+details{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+details ol,details ul{margin:.5rem 0 .2rem 1.1rem;padding:0}
+footer{padding:1.5rem 1rem;text-align:center;color:var(--muted);font-size:.9rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.layout>*,.stack>*,.field>*{min-width:0}
+.canvas-box.wide{max-width:none;aspect-ratio:8/5}
+#cv{cursor:crosshair;touch-action:none}
+.lim{display:grid;grid-template-columns:5.5em 1fr 1fr;gap:.5rem;align-items:end;margin:.4rem 0}
+.lim label{font-size:.85rem;color:var(--muted)}
+kbd{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:0 .3rem;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+</style>
+</head>
+<body>
+<a class="skip" href="#sim">Simülatöre atla</a>
+<header class="top">
+  <div>
+    <h1>Robot Kol Kinematiği Simülatörü</h1>
+    <p>Eklem açılarını çevir (ileri kinematik) ya da hedefe tıkla (ters kinematik); küpleri yeşil alana taşı.</p>
+  </div>
+  <nav aria-label="Gezinme"><a href="../index.html">← Tüm simülatörler</a></nav>
+</header>
+
+<div class="wrap">
+<main class="layout" id="sim">
+<section class="card" aria-labelledby="sahaBaslik">
+    <h2 id="sahaBaslik" class="vh">Robot kol ve kontroller</h2>
+    <div class="scorebar">
+      <span class="badge" id="modBilgi">3 eklemli kol</span>
+      <span class="badge" id="gorevBilgi">Küp görevi: 0 / 3</span>
+    </div>
+    <p id="durum" role="status" aria-live="polite">Hazır. Kaydırıcılarla eklemleri çevir ya da çizim alanında bir noktaya tıkla.</p>
+    <div class="canvas-box wide"><canvas id="cv" width="800" height="500" role="img" aria-label="Yandan görünüş: masaya sabitlenmiş robot kol.">Tarayıcınız canvas desteklemiyor.</canvas></div>
+    <div class="controls" role="group" aria-label="Kol kontrolleri">
+      <button type="button" id="btnKiskac" class="primary">✊ Kavra</button>
+      <button type="button" id="btnEv">⌂ Başlangıç duruşu</button>
+      <button type="button" id="btnKupler">↺ Küpleri yerine koy</button>
+      <label for="servoHiz">Servo hızı:</label>
+      <select id="servoHiz"><option value="45">45 °/sn</option><option value="90" selected>90 °/sn</option><option value="180">180 °/sn</option><option value="360">360 °/sn</option><option value="0">Anında</option></select>
+    </div>
+    <div class="controls" role="group" aria-label="Hedef noktası">
+      <label for="hx">Hedef X</label><input type="number" id="hx" value="200" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:6.5em">
+      <label for="hz">Z</label><input type="number" id="hz" value="60" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:6.5em">
+      <span class="hint">mm</span>
+      <button type="button" id="btnGit">Hedefe git</button>
+    </div>
+    <p class="hint">Çizim alanına tıklayıp sürükleyerek de hedef verebilirsin (ters kinematik). Kol yandan görünüyor: X yatay uzaklık, Z masadan yükseklik (mm). Küpler 40 mm; yeşil alana taşı. Kısayol: <kbd>G</kbd> kavra/bırak.</p>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="canliBaslik">
+      <h2 id="canliBaslik">Açılar ve koordinatlar</h2>
+      <div class="grid2">
+        <div class="stat"><span class="k">θ1 omuz / θ2 dirsek</span><span class="v" id="sQ12">0° / 0°</span></div>
+        <div class="stat"><span class="k">θ3 bilek</span><span class="v" id="sQ3">0°</span></div>
+        <div class="stat"><span class="k">Uç noktası (X, Z)</span><span class="v" id="sUc">0, 0 mm</span></div>
+        <div class="stat"><span class="k">Uç açısı</span><span class="v" id="sPhi">0°</span></div>
+        <div class="stat"><span class="k">Hedef</span><span class="v" id="sHedef">—</span></div>
+        <div class="stat"><span class="k">Kıskaç</span><span class="v" id="sKiskac">Açık</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="ayarBaslik">
+      <h2 id="ayarBaslik">Kol ayarları</h2>
+      <div role="tablist" aria-label="Kontrol modu">
+        <button type="button" role="tab" id="tabHazir" aria-selected="true" aria-controls="panelHazir">Elle kontrol</button>
+        <button type="button" role="tab" id="tabKod" aria-selected="false" aria-controls="panelKod" tabindex="-1">Kod modu</button>
+      </div>
+      <div id="panelHazir" role="tabpanel" aria-labelledby="tabHazir">
+        <div class="field sel"><label for="eklemSay">Kol tipi</label>
+          <select id="eklemSay"><option value="2">2 eklemli (omuz + dirsek)</option><option value="3" selected>3 eklemli (omuz + dirsek + bilek)</option></select></div>
+        <h3>İleri kinematik: eklem açıları</h3>
+        <div class="field"><label for="q1">θ1 omuz</label><input type="range" id="q1" min="0" max="180" step="1" value="90" data-unit="°"><output id="q1Out" for="q1">90°</output></div>
+        <div class="field"><label for="q2">θ2 dirsek</label><input type="range" id="q2" min="-150" max="150" step="1" value="-90" data-unit="°"><output id="q2Out" for="q2">-90°</output></div>
+        <div class="field"><label for="q3">θ3 bilek</label><input type="range" id="q3" min="-120" max="120" step="1" value="-60" data-unit="°"><output id="q3Out" for="q3">-60°</output></div>
+        <h3>Ters kinematik</h3>
+        <div class="field sel"><label for="dirsek">Dirsek</label>
+          <select id="dirsek"><option value="yukari">Yukarıda</option><option value="asagi">Aşağıda</option><option value="yakin">Şu anki duruşa en yakın</option></select></div>
+        <div class="field sel"><label for="ucMod">Uç açısı (3 eklemde)</label>
+          <select id="ucMod"><option value="sabit">Sabit tut</option><option value="serbest">Serbest (ulaşılabilir herhangi bir açı)</option></select></div>
+        <div class="field"><label for="phi">İstenen uç açısı</label><input type="range" id="phi" min="-180" max="180" step="5" value="-90" data-unit="°"><output id="phiOut" for="phi">-90°</output></div>
+        <p class="hint">−90° kıskaç aşağı bakıyor demektir; küpü üstten almak için uygundur.</p>
+      </div>
+      <div id="panelKod" role="tabpanel" aria-labelledby="tabKod" hidden>
+        <p class="hint"><code>program()</code> fonksiyonunda komutları sırayla yaz; “Programı çalıştır” deyince kol bunları tek tek yapar.</p>
+        <label for="kod" class="vh">Kol programı</label>
+        <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="kodYardim"></textarea>
+        <div class="controls">
+          <button type="button" id="btnKodCalistir" class="primary">▶ Programı çalıştır</button>
+          <button type="button" id="btnKodDur">⏹ Durdur</button>
+          <button type="button" id="btnKodUygula">✔ Kodu denetle</button>
+          <button type="button" id="btnKodOrnek">Örneği geri yükle</button>
+        </div>
+        <div id="kodTamam" role="status" aria-live="polite"></div>
+        <div id="kodHata" role="alert"></div>
+        <details id="kodYardim"><summary>Kullanabileceğin komutlar</summary>
+          <ul>
+            <li><code>git(x, z)</code>: ucu (x, z) noktasına götürür (mm). 3 eklemde uç açısı olarak <code>ucAcisi()</code> ile verilen değer kullanılır.</li>
+            <li><code>ucAcisi(derece)</code>: sonraki <code>git</code> komutları için uç açısı (örn. −90 aşağı bakar). <code>ucAcisi(null)</code> serbest bırakır.</li>
+            <li><code>eklem(t1, t2, t3)</code>: eklemleri doğrudan bu açılara çevirir (ileri kinematik).</li>
+            <li><code>kavra()</code>, <code>birak()</code>: kıskacı kapatır / açar. <code>bekle(ms)</code>: bekler.</li>
+            <li><code>for</code> döngüsü ve değişken kullanabilirsin; örneğin üç küpü bir döngüyle taşıyabilirsin. <code>Math</code> kullanılabilir.</li>
+          </ul>
+          <p class="hint">Küpler masada X = 140, 190 ve 240 mm’de durur (merkezleri). Yeşil hedef alanı X = −260 … −160 mm arasıdır. Küpün üstü Z = 40 mm’dir.</p>
+        </details>
+      </div>
+      <h3>Kol boyutları</h3>
+      <div class="field"><label for="L1">Kol 1 (omuz–dirsek)</label><input type="range" id="L1" min="60" max="220" step="5" value="150" data-unit=" mm"><output id="L1Out" for="L1">150 mm</output></div>
+      <div class="field"><label for="L2">Kol 2 (dirsek–bilek)</label><input type="range" id="L2" min="60" max="220" step="5" value="130" data-unit=" mm"><output id="L2Out" for="L2">130 mm</output></div>
+      <div class="field"><label for="L3">Kol 3 (bilek–uç)</label><input type="range" id="L3" min="30" max="120" step="5" value="70" data-unit=" mm"><output id="L3Out" for="L3">70 mm</output></div>
+      <label class="check" for="sinirUygula"><input type="checkbox" id="sinirUygula" checked> Eklem sınırlarını uygula</label>
+      <details><summary>Eklem sınırlarını değiştir</summary>
+        <div class="lim"><span>θ1 omuz</span><label>en az <input type="number" id="lim0a" value="0" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label><label>en çok <input type="number" id="lim0b" value="180" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label></div>
+        <div class="lim"><span>θ2 dirsek</span><label>en az <input type="number" id="lim1a" value="-150" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label><label>en çok <input type="number" id="lim1b" value="150" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label></div>
+        <div class="lim"><span>θ3 bilek</span><label>en az <input type="number" id="lim2a" value="-120" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label><label>en çok <input type="number" id="lim2b" value="120" step="5" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;min-height:40px;width:100%"></label></div>
+      </details>
+      <h3>Görünüm</h3>
+      <label class="check" for="alanGoster"><input type="checkbox" id="alanGoster" checked> Çalışma alanını göster</label>
+      <label class="check" for="kupGorev"><input type="checkbox" id="kupGorev" checked> Küp görevi (40 mm küpleri yeşil alana taşı)</label>
+    </section>
+
+    <section class="card" aria-labelledby="logBaslik">
+      <h2 id="logBaslik">Olay günlüğü</h2>
+      <ul id="log" role="log" aria-live="off" aria-label="Olay günlüğü" tabindex="0"></ul>
+    </section>
+  </div>
+</main>
+
+<section class="card" id="deneyler" style="margin-top:1rem" aria-labelledby="deneyBaslik">
+  <h2 id="deneyBaslik">Ders deneyleri</h2>
+<p class="hint">Deneylerde ölçtüğün açı ve koordinatları bir tabloya yaz. Hesabını defterde yapıp simülatörle kontrol et.</p>
+  <details>
+    <summary>Deney 1 – İleri kinematiği elle hesapla</summary>
+    <ol>
+      <li>Kol tipini 2 eklemli yap. θ1 = 60°, θ2 = −30° ayarla.</li>
+      <li>Defterde hesapla: X = L1·cos θ1 + L2·cos(θ1 + θ2), Z = 80 + L1·sin θ1 + L2·sin(θ1 + θ2). (Omuz masadan 80 mm yukarıda.)</li>
+      <li>Sonucu “Uç noktası” değeriyle karşılaştır. Üç farklı açı çifti için tekrarla.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 2 – Aynı noktaya iki farklı duruş</summary>
+    <ol>
+      <li>Hedef olarak X = 180, Z = 120 yaz. Dirseği önce “Yukarıda”, sonra “Aşağıda” seçip “Hedefe git” düğmesine bas.</li>
+      <li>İki duruşun θ1 ve θ2 açılarını yaz. Uç noktası aynı mı?</li>
+      <li><strong>Soru:</strong> Eklem sınırları açıkken bazı noktalara neden yalnızca bir duruşla ulaşılabiliyor?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 3 – Çalışma alanı</summary>
+    <ol>
+      <li>Çalışma alanını göster. L1 ve L2’yi değiştirince alan nasıl değişiyor?</li>
+      <li>L1 = L2 iken omuzun hemen yanına ulaşılabiliyor mu? L1 ≠ L2 iken ortada neden bir boşluk kalıyor?</li>
+      <li>3 eklemde uç açısını −90° sabit tut. Çalışma alanı neden küçüldü?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 4 – Al ve bırak görevi</summary>
+    <ol>
+      <li>Önce elle: üç küpü yeşil alana taşı (üst üste koyabilirsin). Süreyi ölç.</li>
+      <li>Sonra kod modunda örnek programı çalıştır ve programı üç küpü de taşıyacak şekilde bir <code>for</code> döngüsüyle genişlet.</li>
+      <li><strong>Soru:</strong> Küpü alırken kola önce küpün üstüne gelip sonra inmesini söylemek neden daha güvenli?</li>
+    </ol>
+  </details>
+</section>
+</div>
+
+<footer>
+  <p><a href="../index.html">Robot Yarışma Simülatörleri</a> · <a href="https://github.com/ekzeybek/robot-yarisma-simulatorleri" rel="noopener">Kaynak kodu</a> · 0BSD lisansı</p>
+</footer>
+
+<script type="text/plain" id="varsayilanKod">// Örnek: ilk küpü alıp yeşil alana bırak.
+// Küp merkezleri X = 140, 190, 240 mm; küpün üstü Z = 40 mm
+// Yeşil alan X = -260 ... -160 mm
+function program() {
+  ucAcisi(-90);      // kıskaç aşağı baksın
+  birak();
+  git(140, 120);     // küpün üstüne gel
+  git(140, 30);      // in
+  kavra();
+  git(140, 140);     // kaldır
+  git(-210, 140);    // hedef alanın üstüne taşı
+  git(-210, 45);     // indir
+  birak();
+  git(-210, 140);
+  eklem(90, -90, -60); // başlangıç duruşuna dön
+
+  // Sıra sende: diğer iki küpü de bir for döngüsüyle taşı.
+  // for (const x of [190, 240]) { ... }
+}
+</script>
+
+<script>
+(function () {
+'use strict';
+function $(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function fmtN(n, k) { var s = n.toFixed(k); if (/^-0(\.0*)?$/.test(s)) s = s.slice(1); return s.replace('.', ','); }
+function fmt1(n) { return fmtN(n, 1); }
+
+/* ---------- Kod modu yardımcıları (sumo ile aynı) ---------- */
+var BLOCKED = ['window', 'document', 'globalThis', 'self', 'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'Function', 'parent', 'top'];
+function compileUser(code, ad, ornek) {
+  var body = '"use strict";' + code + '\n;return (typeof ' + ad + ' === "function") ? ' + ad + ' : undefined;';
+  var fn = new Function(BLOCKED.join(','), body);
+  var res = fn.apply(null, BLOCKED.map(function () { return undefined; }));
+  if (!res) { var e = new Error(ad + ' adında bir fonksiyon bulunamadı. Kodun ' + ornek + ' şeklinde olmalı.'); e.tr = true; throw e; }
+  return res;
+}
+function trErr(e) {
+  if (e && e.tr) return e.message;
+  var m = String((e && e.message) || e), name = (e && e.name) || 'Error', tr;
+  if (name === 'SyntaxError') tr = 'Sözdizimi hatası: kodda yazım hatası var (parantez, süslü parantez, tırnak veya virgülleri kontrol et). Ayrıntı: ' + m;
+  else if (name === 'ReferenceError') {
+    var mm = m.match(/^(\S+) is not defined/);
+    tr = mm ? 'Tanımsız değişken: "' + mm[1] + '" kullanılmadan önce tanımlanmalı (let/const ile). Büyük-küçük harfe de dikkat et.' : 'Referans hatası: ' + m;
+  } else if (name === 'TypeError') {
+    var m2 = m.match(/Cannot read propert(?:y|ies) of (\w+)/);
+    tr = 'Tür hatası: ' + m + (m2 ? ' (bir değişken boş, yani undefined/null iken içindeki bir alana erişmeye çalışıyorsun)' : ' (bir değer beklediğin türde değil)');
+  } else if (name === 'RangeError') tr = 'Aralık hatası: ' + m;
+  else tr = name + ': ' + m;
+  var ln = e && e.stack ? String(e.stack).match(/<anonymous>:(\d+):\d+/) : null;
+  if (ln) { var n = +ln[1] - 2; if (n >= 1) tr += ' (satır ≈ ' + n + ')'; }
+  return tr;
+}
+function showCodeError(msg) { var el = $('kodHata'); el.textContent = msg ? 'Hata: ' + msg : ''; el.classList.toggle('show', !!msg); if (msg) $('kodTamam').textContent = ''; }
+
+/* ---------- Günlük ve durum ---------- */
+var logEl = $('log');
+function log(text, cls) {
+  var li = document.createElement('li');
+  var t = document.createElement('span'); t.className = 't'; t.textContent = logTime();
+  var m = document.createElement('span'); if (cls) m.className = cls; m.textContent = text;
+  li.appendChild(t); li.appendChild(m); logEl.appendChild(li);
+  while (logEl.children.length > 150) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setStatus(t) { $('durum').textContent = t; }
+
+/* ---------- Sekmeler ve kaydırıcılar ---------- */
+function kodSecili() { return $('tabKod').getAttribute('aria-selected') === 'true'; }
+function selectTab(kod) {
+  $('tabKod').setAttribute('aria-selected', kod ? 'true' : 'false'); $('tabHazir').setAttribute('aria-selected', kod ? 'false' : 'true');
+  $('tabKod').tabIndex = kod ? 0 : -1; $('tabHazir').tabIndex = kod ? -1 : 0;
+  $('panelKod').hidden = !kod; $('panelHazir').hidden = kod;
+}
+$('tabHazir').addEventListener('click', function () { selectTab(false); });
+$('tabKod').addEventListener('click', function () { selectTab(true); });
+document.querySelector('[role=tablist]').addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var k = !kodSecili(); selectTab(k); (k ? $('tabKod') : $('tabHazir')).focus(); }
+});
+function updateOutputs() {
+  var rs = document.querySelectorAll('input[type=range]');
+  for (var i = 0; i < rs.length; i++) {
+    var o = $(rs[i].id + 'Out'); if (!o) continue;
+    var d = +(rs[i].getAttribute('data-dec') || 0), v = +rs[i].value;
+    o.textContent = (d ? fmtN(v, d) : String(v)) + (rs[i].getAttribute('data-unit') || '');
+  }
+}
+function codeTools(key, ad, ornek) {
+  var saved = null; try { saved = localStorage.getItem(key); } catch (x) {}
+  $('kod').value = saved || $('varsayilanKod').textContent;
+  $('btnKodOrnek').addEventListener('click', function () { $('kod').value = $('varsayilanKod').textContent; showCodeError(''); $('kodTamam').textContent = 'Örnek kod geri yüklendi.'; });
+  return function apply(sessiz) {
+    try {
+      var f = compileUser($('kod').value, ad, ornek); showCodeError('');
+      if (!sessiz) $('kodTamam').textContent = 'Kod derlendi. Başlat’a basınca bu kod kullanılır.';
+      try { localStorage.setItem(key, $('kod').value); } catch (x) {}
+      return f;
+    } catch (e) { showCodeError(trErr(e)); return null; }
+  };
+}
+
+/* ---------- Sabitler (birimler: mm, derece) ---------- */
+var H0 = 80, KUP = 40, DEG = Math.PI / 180, ALAN = [-260, -160], EV = [90, -90, -60];
+var VX0 = -380, VX1 = 380, VZ0 = -40;
+
+var cfg = {}, q = EV.slice(), qT = EV.slice(), lim = [[0, 180], [-150, 150], [-120, 120]];
+var hedef = null, hedefOk = true, tutulan = null, kiskacKapali = false, kupler = [], gorevT0 = null, gorevBitti = false;
+var prog = { calisiyor: false, kuyruk: [], i: 0, bekle: 0, phi: null };
+function logTime() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); }
+
+function readCfg() {
+  updateOutputs();
+  cfg.n = +$('eklemSay').value; cfg.L = [+$('L1').value, +$('L2').value, +$('L3').value];
+  cfg.dirsek = $('dirsek').value; cfg.ucMod = $('ucMod').value; cfg.phi = +$('phi').value;
+  cfg.sinir = $('sinirUygula').checked; cfg.servo = +$('servoHiz').value;
+  cfg.alan = $('alanGoster').checked; cfg.gorev = $('kupGorev').checked;
+  for (var i = 0; i < 3; i++) {
+    var a = +$('lim' + i + 'a').value, b = +$('lim' + i + 'b').value;
+    if (isFinite(a) && isFinite(b) && a < b) lim[i] = [a, b];
+    var s = $('q' + (i + 1)); s.min = cfg.sinir ? lim[i][0] : -180; s.max = cfg.sinir ? lim[i][1] : 180;
+  }
+  $('q3').disabled = cfg.n === 2; $('ucMod').disabled = cfg.n === 2; $('phi').disabled = cfg.n === 2 || cfg.ucMod === 'serbest';
+  $('modBilgi').textContent = cfg.n + ' eklemli kol';
+}
+
+/* ---------- İleri kinematik ---------- */
+function fk(qq) {
+  var L = cfg.L, a1 = qq[0] * DEG, a2 = a1 + qq[1] * DEG, a3 = a2 + qq[2] * DEG;
+  var p0 = { x: 0, z: H0 }, p1 = { x: L[0] * Math.cos(a1), z: H0 + L[0] * Math.sin(a1) };
+  var p2 = { x: p1.x + L[1] * Math.cos(a2), z: p1.z + L[1] * Math.sin(a2) };
+  if (cfg.n === 2) return { pts: [p0, p1, p2], uc: p2, phi: a2 / DEG };
+  var p3 = { x: p2.x + L[2] * Math.cos(a3), z: p2.z + L[2] * Math.sin(a3) };
+  return { pts: [p0, p1, p2, p3], uc: p3, phi: a3 / DEG };
+}
+function wrap(a) { while (a > 180) a -= 360; while (a <= -180) a += 360; return a; }
+function gecerli(qq) {
+  for (var i = 0; i < cfg.n; i++) if (cfg.sinir && (qq[i] < lim[i][0] - 1e-6 || qq[i] > lim[i][1] + 1e-6)) return false;
+  var f = fk(qq);
+  for (var k = 1; k < f.pts.length; k++) if (f.pts[k].z < -1) return false; // masanın içine giremez
+  return true;
+}
+
+/* ---------- Ters kinematik ---------- */
+function ik2(x, z) { // omuz-dirsek için iki çözüm
+  var L1 = cfg.L[0], L2 = cfg.L[1], dx = x, dz = z - H0, d2 = dx * dx + dz * dz;
+  var c2 = (d2 - L1 * L1 - L2 * L2) / (2 * L1 * L2);
+  if (c2 > 1 + 1e-9 || c2 < -1 - 1e-9) return [];
+  c2 = clamp(c2, -1, 1);
+  return [-1, 1].map(function (s) {
+    var t2 = s * Math.acos(c2), t1 = Math.atan2(dz, dx) - Math.atan2(L2 * Math.sin(t2), L1 + L2 * Math.cos(t2));
+    return [wrap(t1 / DEG), wrap(t2 / DEG)];
+  });
+}
+function sec(adaylar) {
+  var ok = adaylar.filter(gecerli);
+  if (!ok.length) return null;
+  ok.sort(function (a, b) {
+    if (cfg.dirsek === 'yakin') return fark(a) - fark(b);
+    var za = fk(a).pts[1].z, zb = fk(b).pts[1].z;
+    return cfg.dirsek === 'yukari' ? (zb - za) || (fark(a) - fark(b)) : (za - zb) || (fark(a) - fark(b));
+  });
+  return ok[0];
+}
+function fark(a) { var s = 0; for (var i = 0; i < cfg.n; i++) s += Math.abs(a[i] - qT[i]); return s; }
+function ikCoz(x, z, phi) {
+  if (cfg.n === 2) { var c = sec(ik2(x, z)); return c ? [c[0], c[1], qT[2]] : null; }
+  var aday = [], L3 = cfg.L[2];
+  function ekle(ph) {
+    ik2(x - L3 * Math.cos(ph * DEG), z - L3 * Math.sin(ph * DEG)).forEach(function (s) { aday.push([s[0], s[1], wrap(ph - s[0] - s[1])]); });
+  }
+  if (phi !== null && phi !== undefined) { ekle(phi); return sec(aday); }
+  // serbest: tüm uç açılarını dene, şimdiki duruşa en yakın geçerli çözümü al
+  for (var ph = -180; ph < 180; ph += 2) ekle(ph);
+  var ok = aday.filter(gecerli);
+  if (!ok.length) return null;
+  ok.sort(function (a, b) { return fark(a) - fark(b); });
+  return ok[0];
+}
+function enYakin(x, z) { // ulaşılamayan hedef için CCD ile en yakın nokta
+  var qq = qT.slice();
+  for (var it = 0; it < 150; it++) {
+    for (var j = cfg.n - 1; j >= 0; j--) {
+      var f = fk(qq), p = f.pts[j], u = f.uc;
+      var d = wrap((Math.atan2(z - p.z, x - p.x) - Math.atan2(u.z - p.z, u.x - p.x)) / DEG);
+      var eski = qq[j]; qq[j] = wrap(qq[j] + d);
+      if (cfg.sinir) qq[j] = clamp(qq[j], lim[j][0], lim[j][1]);
+      if (!gecerli(qq)) qq[j] = eski;
+    }
+  }
+  return qq;
+}
+function hedefVer(x, z, kaynak) {
+  hedef = { x: x, z: z };
+  var phi = cfg.n === 3 && cfg.ucMod === 'sabit' ? cfg.phi : null;
+  var c = z < 0 ? null : ikCoz(x, z, phi), baskaAci = false;
+  if (!c && phi !== null && z >= 0) { c = ikCoz(x, z, null); baskaAci = !!c; } // sabit açıyla olmuyorsa serbest dene
+  if (c) { qT = c; hedefOk = true; vardi = false; }
+  else { qT = enYakin(x, z); hedefOk = false; }
+  syncSliders();
+  if (kaynak !== 'surukle') {
+    if (hedefOk) setStatus('Hedef (' + Math.round(x) + ', ' + Math.round(z) + ') mm. ' + (baskaAci ? 'Uç açısı ' + cfg.phi + '° ile ulaşılamadığı için başka bir uç açısı seçildi. ' : '') + 'Kol hareket ediyor…');
+    else { var u = fk(qT).uc; setStatus('Bu noktaya ulaşılamıyor' + (z < 0 ? ' (masanın altında)' : '') + '. En yakın nokta: (' + Math.round(u.x) + ', ' + Math.round(u.z) + ') mm.'); log('Ulaşılamayan hedef: (' + Math.round(x) + ', ' + Math.round(z) + ')', 'e'); }
+  }
+  return hedefOk;
+}
+function syncSliders() { for (var i = 0; i < 3; i++) $('q' + (i + 1)).value = Math.round(qT[i]); updateOutputs(); }
+
+/* ---------- Küpler ---------- */
+function kupleriKoy() {
+  kupler = [{ x: 140, z: 0, renk: '#ff7a59' }, { x: 190, z: 0, renk: '#ffb347' }, { x: 240, z: 0, renk: '#c39bff' }];
+  tutulan = null; gorevT0 = null; gorevBitti = false;
+}
+function kiskac(kapat) {
+  if (kapat === kiskacKapali) return;
+  kiskacKapali = kapat;
+  var u = fk(q).uc;
+  if (kapat && cfg.gorev) {
+    for (var i = 0; i < kupler.length; i++) {
+      var k = kupler[i];
+      if (Math.abs(u.x - k.x) <= KUP / 2 + 8 && u.z >= k.z - 8 && u.z <= k.z + KUP + 8) {
+        tutulan = { k: k, dx: k.x - u.x, dz: k.z - u.z }; if (gorevT0 === null) gorevT0 = performance.now();
+        log('Küp kavrandı', 's'); break;
+      }
+    }
+    if (!tutulan) log('Kıskaç kapandı (küp yok)');
+  } else if (!kapat) {
+    if (tutulan) { var bk = tutulan.k; tutulan = null; log('Küp bırakıldı'); birakKup(bk); } else log('Kıskaç açıldı');
+  }
+  $('btnKiskac').textContent = kiskacKapali ? '✋ Bırak' : '✊ Kavra';
+}
+function birakKup(k) {
+  var taban = 0;
+  kupler.forEach(function (o) { if (o !== k && Math.abs(o.x - k.x) < KUP && o.z + KUP <= k.z + 12) taban = Math.max(taban, o.z + KUP); });
+  k.z = taban;
+  gorevKontrol();
+}
+function alandakiler() { return kupler.filter(function (k) { return k !== (tutulan && tutulan.k) && k.x - KUP / 2 >= ALAN[0] - 5 && k.x + KUP / 2 <= ALAN[1] + 5; }).length; }
+function gorevKontrol() {
+  var n = alandakiler();
+  if (n === kupler.length && !gorevBitti) {
+    gorevBitti = true;
+    var s = gorevT0 === null ? 0 : (performance.now() - gorevT0) / 1000;
+    log('Görev tamamlandı: üç küp de yeşil alanda (' + fmt1(s) + ' sn)', 'w'); setStatus('Görev tamamlandı! Üç küp de yeşil alanda.');
+  }
+}
+
+/* ---------- Hareket ---------- */
+function hareket(real) {
+  var maxd = cfg.servo === 0 ? 1e9 : cfg.servo * real, kaldi = false;
+  for (var i = 0; i < 3; i++) {
+    var d = qT[i] - q[i];
+    if (Math.abs(d) > maxd) { q[i] += Math.sign(d) * maxd; kaldi = true; } else q[i] = qT[i];
+  }
+  if (tutulan) {
+    var u = fk(q).uc; tutulan.k.x = u.x + tutulan.dx; tutulan.k.z = Math.max(0, u.z + tutulan.dz);
+  }
+  return kaldi;
+}
+var vardi = true;
+
+/* ---------- Kod modu: komut kuyruğu ---------- */
+var KOMUTLAR = ['git', 'eklem', 'kavra', 'birak', 'bekle', 'ucAcisi'];
+function programDerle(code) {
+  var kuyruk = [];
+  function sayi(v, ad) { if (typeof v !== 'number' || !isFinite(v)) { var e = new Error(ad + ' komutuna sayı vermelisin. Verilen: ' + String(v)); e.tr = true; throw e; } return v; }
+  function ekle(c) { if (kuyruk.length > 500) { var e = new Error('Program 500 komuttan uzun. Sonsuz döngü olabilir mi?'); e.tr = true; throw e; } kuyruk.push(c); }
+  var api = {
+    git: function (x, z) { ekle({ k: 'git', x: sayi(x, 'git'), z: sayi(z, 'git') }); },
+    eklem: function (a, b, c) { ekle({ k: 'eklem', q: [sayi(a, 'eklem'), sayi(b, 'eklem'), c === undefined ? 0 : sayi(c, 'eklem')] }); },
+    kavra: function () { ekle({ k: 'kavra' }); }, birak: function () { ekle({ k: 'birak' }); },
+    bekle: function (ms) { ekle({ k: 'bekle', ms: sayi(ms, 'bekle') }); },
+    ucAcisi: function (d) { ekle({ k: 'phi', v: d === null ? null : sayi(d, 'ucAcisi') }); }
+  };
+  var body = '"use strict";' + code + '\n;return (typeof program === "function") ? program : undefined;';
+  var fn = new Function(BLOCKED.concat(KOMUTLAR).join(','), body);
+  var p = fn.apply(null, BLOCKED.map(function () { return undefined; }).concat(KOMUTLAR.map(function (k) { return api[k]; })));
+  if (!p) { var e = new Error('program adında bir fonksiyon bulunamadı. Kodun function program() { git(200, 100); ... } şeklinde olmalı.'); e.tr = true; throw e; }
+  p();
+  return kuyruk;
+}
+function kodDenetle(calistir) {
+  try {
+    var k = programDerle($('kod').value); showCodeError('');
+    try { localStorage.setItem('kol-kod', $('kod').value); } catch (x) {}
+    $('kodTamam').textContent = 'Kod derlendi: ' + k.length + ' komut.' + (calistir ? ' Program çalışıyor…' : '');
+    return k;
+  } catch (e) { showCodeError(trErr(e)); return null; }
+}
+function programBaslat() {
+  var k = kodDenetle(true); if (!k) { setStatus('Kodunda hata var. Hatayı düzeltip tekrar dene.'); return; }
+  prog = { calisiyor: true, kuyruk: k, i: 0, bekle: 0, phi: null, aktif: null };
+  log('Program başladı (' + k.length + ' komut)', 'w'); setStatus('Program çalışıyor…'); dugmeler();
+}
+function programDur(msg, cls) { prog.calisiyor = false; if (msg) { log(msg, cls); setStatus(msg); } dugmeler(); }
+function programAdim(real) {
+  if (!prog.calisiyor) return;
+  if (prog.bekle > 0) { prog.bekle -= real * 1000; return; }
+  if (prog.aktif === 'hareket') { if (!vardi) return; prog.aktif = null; }
+  if (prog.i >= prog.kuyruk.length) { programDur('Program bitti.' + (gorevBitti ? ' Görev tamamlandı: üç küp de yeşil alanda.' : ''), 'w'); return; }
+  var c = prog.kuyruk[prog.i++], adim = prog.i;
+  if (c.k === 'git') {
+    if (cfg.n === 3) { var ph = prog.phi; var sol = c.z < 0 ? null : ikCoz(c.x, c.z, ph); hedef = { x: c.x, z: c.z };
+      if (!sol) { hedefOk = false; programDur(adim + '. komut git(' + c.x + ', ' + c.z + '): bu noktaya ' + (ph === null ? '' : 'uç açısı ' + ph + '° ile ') + 'ulaşılamıyor. Program durdu.', 'e'); return; }
+      qT = sol; hedefOk = true; syncSliders(); }
+    else if (!hedefVer(c.x, c.z, 'kod')) { programDur(adim + '. komut git(' + c.x + ', ' + c.z + '): bu noktaya ulaşılamıyor. Program durdu.', 'e'); return; }
+    prog.aktif = 'hareket'; vardi = false;
+  } else if (c.k === 'eklem') {
+    if (!gecerli(c.q)) { programDur(adim + '. komut eklem(' + c.q.join(', ') + '): eklem sınırı dışında ya da kol masaya çarpıyor. Program durdu.', 'e'); return; }
+    qT = c.q.slice(); hedef = null; syncSliders(); prog.aktif = 'hareket'; vardi = false;
+  } else if (c.k === 'kavra') { kiskac(true); prog.bekle = 250; }
+  else if (c.k === 'birak') { kiskac(false); prog.bekle = 250; }
+  else if (c.k === 'bekle') prog.bekle = c.ms;
+  else if (c.k === 'phi') prog.phi = c.v;
+}
+function dugmeler() { $('btnKodCalistir').disabled = prog.calisiyor; $('btnKodDur').disabled = !prog.calisiyor; }
+
+/* ---------- Çizim ---------- */
+var cv = $('cv'), ctx = cv.getContext('2d'), view = {}, alanCache = { key: '', img: null };
+function fit() { var dpr = window.devicePixelRatio || 1, w = Math.max(240, Math.round(cv.clientWidth * dpr)), h = Math.round(w * 5 / 8); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+function w2c(p) { return [view.ox + p.x * view.sc, view.oy - p.z * view.sc]; }
+function calismaAlani() {
+  var key = [cv.width, cfg.n, cfg.L.join(), cfg.sinir, JSON.stringify(lim), cfg.ucMod, cfg.phi].join('|');
+  if (alanCache.key === key) return alanCache.img;
+  var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  var g = c.getContext('2d'); g.fillStyle = 'rgba(79,179,255,0.16)';
+  var r = Math.max(1, cv.width / 400), lo = function (i) { return cfg.sinir ? lim[i][0] : -180; }, hi = function (i) { return cfg.sinir ? lim[i][1] : 180; };
+  var N = 90, M3 = (cfg.n === 3 && cfg.ucMod === 'serbest') ? 14 : 1;
+  for (var a = 0; a <= N; a++) for (var b = 0; b <= N; b++) for (var k = 0; k < M3; k++) {
+    var qq = [lo(0) + (hi(0) - lo(0)) * a / N, lo(1) + (hi(1) - lo(1)) * b / N, 0];
+    if (cfg.n === 3) qq[2] = M3 > 1 ? lo(2) + (hi(2) - lo(2)) * k / (M3 - 1) : wrap(cfg.phi - qq[0] - qq[1]);
+    if (cfg.n === 3 && M3 === 1 && cfg.sinir && (qq[2] < lim[2][0] || qq[2] > lim[2][1])) continue;
+    var f = fk(qq); var bad = false; for (var j = 1; j < f.pts.length; j++) if (f.pts[j].z < -1) bad = true;
+    if (bad) continue;
+    var p = w2c(f.uc); g.fillRect(p[0] - r / 2, p[1] - r / 2, r, r);
+  }
+  alanCache = { key: key, img: c }; return c;
+}
+function render() {
+  fit();
+  var W = cv.width, H = cv.height;
+  view.sc = W / (VX1 - VX0); view.ox = -VX0 * view.sc; view.oy = H + VZ0 * view.sc;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a2030'; ctx.fillRect(0, 0, W, H);
+  // 50 mm ızgara
+  ctx.strokeStyle = '#222a38'; ctx.lineWidth = 1; ctx.fillStyle = '#6f7d92'; ctx.font = Math.round(W * 0.016) + 'px system-ui,sans-serif';
+  for (var gx = -350; gx <= 350; gx += 50) { var a = w2c({ x: gx, z: 0 }); ctx.beginPath(); ctx.moveTo(a[0], 0); ctx.lineTo(a[0], a[1]); ctx.stroke(); if (gx % 100 === 0) { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(gx), a[0], a[1] + 4); } }
+  for (var gz = 50; gz <= 450; gz += 50) { var b = w2c({ x: 0, z: gz }); ctx.beginPath(); ctx.moveTo(0, b[1]); ctx.lineTo(W, b[1]); ctx.stroke(); if (gz % 100 === 0) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(String(gz), 4, b[1]); } }
+  if (cfg.alan) ctx.drawImage(calismaAlani(), 0, 0);
+  // masa
+  var t = w2c({ x: VX0, z: 0 });
+  ctx.fillStyle = '#10141d'; ctx.fillRect(0, t[1], W, H - t[1]);
+  ctx.strokeStyle = '#4a5870'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, t[1]); ctx.lineTo(W, t[1]); ctx.stroke();
+  var s = view.sc;
+  if (cfg.gorev) {
+    var z0 = w2c({ x: ALAN[0], z: 0 }), z1 = w2c({ x: ALAN[1], z: 0 });
+    ctx.fillStyle = 'rgba(90,209,122,0.35)'; ctx.fillRect(z0[0], z0[1] - 4, z1[0] - z0[0], 8);
+    ctx.fillStyle = '#5ad17a'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('hedef alan', (z0[0] + z1[0]) / 2, z0[1] + 20);
+    kupler.forEach(function (k) {
+      var p = w2c({ x: k.x - KUP / 2, z: k.z + KUP });
+      ctx.fillStyle = k.renk; ctx.fillRect(p[0], p[1], KUP * s, KUP * s);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(p[0] + 0.5, p[1] + 0.5, KUP * s - 1, KUP * s - 1);
+    });
+  }
+  // gövde
+  var g0 = w2c({ x: -30, z: H0 }); ctx.fillStyle = '#2c3646'; ctx.fillRect(g0[0], g0[1], 60 * s, H0 * s);
+  // eklem sınırları (omuz)
+  var f = fk(q), pts = f.pts.map(w2c);
+  if (cfg.sinir) {
+    ctx.strokeStyle = 'rgba(255,179,71,0.5)'; ctx.lineWidth = Math.max(1, W * 0.003);
+    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 26 * s, -lim[0][1] * DEG, -lim[0][0] * DEG); ctx.stroke();
+    var a1 = q[0];
+    ctx.beginPath(); ctx.arc(pts[1][0], pts[1][1], 22 * s, -(a1 + lim[1][1]) * DEG, -(a1 + lim[1][0]) * DEG); ctx.stroke();
+  }
+  // kollar
+  var renk = ['#4fb3ff', '#3a8fd0', '#2b6ea3'];
+  for (var i = 0; i < pts.length - 1; i++) {
+    ctx.strokeStyle = renk[i]; ctx.lineWidth = (22 - i * 5) * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+  }
+  for (i = 0; i < pts.length - 1; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 9 * s, 0, 7); ctx.fillStyle = '#e6edf3'; ctx.fill(); ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 4 * s, 0, 7); ctx.fillStyle = '#10141d'; ctx.fill(); }
+  // kıskaç
+  var uc = pts[pts.length - 1], ph = f.phi * DEG, acik = kiskacKapali ? 10 : 26;
+  ctx.save(); ctx.translate(uc[0], uc[1]); ctx.rotate(-ph);
+  ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6 * s, -acik * s); ctx.lineTo(-6 * s, acik * s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6 * s, -acik * s); ctx.lineTo(6 * s, -acik * s); ctx.moveTo(-6 * s, acik * s); ctx.lineTo(6 * s, acik * s); ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(uc[0], uc[1], 3 * s, 0, 7); ctx.fillStyle = '#ffb347'; ctx.fill();
+  // hedef
+  if (hedef) {
+    var hp = w2c(hedef); ctx.strokeStyle = hedefOk ? '#5ad17a' : '#ff6b6b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(hp[0] - 9, hp[1]); ctx.lineTo(hp[0] + 9, hp[1]); ctx.moveTo(hp[0], hp[1] - 9); ctx.lineTo(hp[0], hp[1] + 9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hp[0], hp[1], 6, 0, 7); ctx.stroke();
+  }
+}
+function hud() {
+  var f = fk(q);
+  $('sQ12').textContent = Math.round(q[0]) + '° / ' + Math.round(q[1]) + '°';
+  $('sQ3').textContent = cfg.n === 3 ? Math.round(q[2]) + '°' : 'yok (2 eklem)';
+  $('sUc').textContent = Math.round(f.uc.x) + ', ' + Math.round(f.uc.z) + ' mm';
+  $('sPhi').textContent = Math.round(wrap(f.phi)) + '°';
+  $('sHedef').textContent = hedef ? '(' + Math.round(hedef.x) + ', ' + Math.round(hedef.z) + ') ' + (hedefOk ? (vardi ? 'ulaşıldı' : 'gidiliyor') : 'ulaşılamıyor') : '—';
+  $('sKiskac').textContent = kiskacKapali ? (tutulan ? 'Kapalı, küp tutuyor' : 'Kapalı') : 'Açık';
+  $('gorevBilgi').textContent = cfg.gorev ? 'Küp görevi: ' + alandakiler() + ' / ' + kupler.length : 'Küp görevi kapalı';
+  cv.setAttribute('aria-label', 'Robot kol yandan görünüş. Omuz ' + Math.round(q[0]) + ', dirsek ' + Math.round(q[1]) + (cfg.n === 3 ? ', bilek ' + Math.round(q[2]) : '') + ' derece. Uç noktası X ' + Math.round(f.uc.x) + ', Z ' + Math.round(f.uc.z) + ' milimetre.');
+}
+
+var lastTs = null, hudT = 0;
+function frame(ts) {
+  var real = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  try {
+    var kaldi = hareket(real);
+    if (!kaldi && !vardi) {
+      vardi = true;
+      if (!prog.calisiyor && hedef && hedefOk) setStatus('Hedefe ulaşıldı: (' + Math.round(fk(q).uc.x) + ', ' + Math.round(fk(q).uc.z) + ') mm.');
+    }
+    if (kaldi) vardi = false;
+    programAdim(real);
+  } catch (e) { console.error(e); }
+  render();
+  hudT -= real; if (hudT <= 0) { hudT = 0.1; hud(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Olaylar ---------- */
+function elle() { if (prog.calisiyor) programDur('Program elle müdahale yüzünden durduruldu.', 's'); }
+cv.addEventListener('pointerdown', function (e) { elle(); cv.setPointerCapture(e.pointerId); surukle(e, 'tik'); });
+cv.addEventListener('pointermove', function (e) { if (cv.hasPointerCapture && cv.hasPointerCapture(e.pointerId)) surukle(e, 'surukle'); });
+cv.addEventListener('pointerup', function (e) { if (hedef) { $('hx').value = Math.round(hedef.x); $('hz').value = Math.round(hedef.z); hedefVer(hedef.x, hedef.z, 'tik'); } });
+function surukle(e, tip) {
+  var b = cv.getBoundingClientRect(), k = cv.width / b.width;
+  var x = ((e.clientX - b.left) * k - view.ox) / view.sc, z = (view.oy - (e.clientY - b.top) * k) / view.sc;
+  hedefVer(Math.round(x), Math.round(z), tip);
+}
+$('btnGit').addEventListener('click', function () { elle(); hedefVer(+$('hx').value, +$('hz').value, 'tus'); });
+['hx', 'hz'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { elle(); hedefVer(+$('hx').value, +$('hz').value, 'tus'); } }); });
+$('btnKiskac').addEventListener('click', function () { elle(); kiskac(!kiskacKapali); });
+document.addEventListener('keydown', function (e) {
+  var t = e.target && e.target.tagName; if (t === 'TEXTAREA' || t === 'INPUT' || t === 'SELECT') return;
+  if (e.key === 'g' || e.key === 'G') { elle(); kiskac(!kiskacKapali); }
+});
+$('btnEv').addEventListener('click', function () { elle(); qT = EV.slice(); hedef = null; syncSliders(); setStatus('Başlangıç duruşuna dönülüyor.'); });
+$('btnKupler').addEventListener('click', function () { if (tutulan) { tutulan = null; kiskacKapali = false; $('btnKiskac').textContent = '✊ Kavra'; } kupleriKoy(); log('Küpler yerine kondu'); setStatus('Küpler yerine kondu.'); });
+['q1', 'q2', 'q3'].forEach(function (id, i) {
+  $(id).addEventListener('input', function () { elle(); readCfg(); qT[i] = +$(id).value; hedef = null; vardi = false; });
+});
+$('btnKodCalistir').addEventListener('click', programBaslat);
+$('btnKodDur').addEventListener('click', function () { programDur('Program durduruldu.'); });
+$('btnKodUygula').addEventListener('click', function () { kodDenetle(false); });
+$('btnKodOrnek').addEventListener('click', function () { $('kod').value = $('varsayilanKod').textContent; showCodeError(''); $('kodTamam').textContent = 'Örnek kod geri yüklendi.'; });
+var inputs = document.querySelectorAll('#ayarBaslik ~ * input, #ayarBaslik ~ * select, #servoHiz');
+for (var i = 0; i < inputs.length; i++) if (!/^q\d$/.test(inputs[i].id)) inputs[i].addEventListener('change', function () {
+  readCfg();
+  if (this.id === 'eklemSay' && cfg.n === 2) qT[2] = 0;
+  for (var j = 0; j < 3; j++) if (cfg.sinir) qT[j] = clamp(qT[j], lim[j][0], lim[j][1]);
+  if (hedef) hedefVer(hedef.x, hedef.z, 'ayar'); else syncSliders();
+});
+for (i = 0; i < inputs.length; i++) inputs[i].addEventListener('input', updateOutputs);
+
+/* ---------- Başlangıç ---------- */
+var saved = null; try { saved = localStorage.getItem('kol-kod'); } catch (x) {}
+$('kod').value = saved || $('varsayilanKod').textContent;
+readCfg(); kupleriKoy(); syncSliders(); dugmeler();
+log('Hazır. Eklemleri çevir ya da bir hedef seç.');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
