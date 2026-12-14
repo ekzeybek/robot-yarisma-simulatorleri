@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labirent Çözen Robot Simülatörü – Robot Yarışma Simülatörleri</title>
+<meta name="description" content="Labirent çözen robot için tarayıcıda çalışan eğitim simülatörü. Sağ el, sol el ve taşma (flood-fill) algoritmalarını aynı labirentte karşılaştır, kendi algoritmanı yaz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%23111'/%3E%3Crect x='22' y='22' width='20' height='20' rx='4' fill='%234fb3ff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b24; --panel2:#1d2430; --border:#2c3646; --text:#e6edf3; --muted:#a3b0c2;
+  --accent:#4fb3ff; --accent-ink:#04121f; --opp:#ff7a59; --good:#5ad17a; --warn:#ffb347; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role=tab]:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:.5rem 1rem;z-index:10}
+.skip:focus{left:0}
+header.top{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;padding:.9rem 1.25rem;border-bottom:1px solid var(--border);background:var(--panel)}
+header.top h1{margin:0;font-size:1.25rem}
+header.top p{margin:0;color:var(--muted);font-size:.9rem}
+.wrap{max-width:1280px;margin:0 auto;padding:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.card h2{margin:0 0 .6rem;font-size:1.05rem}
+.card h3{margin:1rem 0 .4rem;font-size:.95rem;color:var(--muted)}
+.stack{display:grid;gap:1rem}
+.scorebar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.score{font-size:1.5rem;font-weight:700;letter-spacing:.02em}
+.score .you{color:var(--accent)} .score .opp{color:var(--opp)}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);font-size:.85rem}
+#durum{min-height:1.5em;color:var(--text);font-weight:600}
+.canvas-box{width:100%;max-width:720px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#1a2030}
+canvas{display:block;width:100%;height:100%}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.75rem}
+button,select,input[type=number],textarea{font:inherit}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;min-height:40px;max-width:100%}
+label{color:var(--text)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:.5rem;align-items:center;margin:.45rem 0}
+.field.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.field output{min-width:4.2em;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.check{display:flex;gap:.5rem;align-items:center;margin:.5rem 0}
+.check input{width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.45rem .7rem}
+.stat .k{display:block;color:var(--muted);font-size:.8rem}
+.stat .v{font-weight:700;font-variant-numeric:tabular-nums}
+.v.on{color:var(--bad)} .v.seen{color:var(--warn)}
+.pwm{margin:.4rem 0}
+.pwm .lbl{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.bar{position:relative;height:14px;background:var(--panel2);border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.bar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
+.bar i.neg{background:var(--opp)}
+[role=tablist]{display:flex;gap:.25rem;margin-bottom:.75rem}
+[role=tab]{flex:1;border-radius:8px 8px 0 0;border-bottom:2px solid var(--border)}
+[role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+#log{list-style:none;margin:0;padding:.4rem;height:220px;overflow:auto;background:#0b0f15;border:1px solid var(--border);border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace}
+#log li{padding:.1rem .3rem;border-bottom:1px dashed #1c2431}
+#log .t{color:var(--muted);margin-right:.5rem}
+#log .e{color:var(--bad)} #log .s{color:var(--warn)} #log .w{color:var(--good);font-weight:700}
+textarea#kod{width:100%;min-height:340px;resize:vertical;background:#0b0f15;color:#d7e3f4;border:1px solid var(--border);border-radius:8px;padding:.6rem;font:13px/1.5 ui-monospace,Consolas,monospace;tab-size:2;white-space:pre}
+#kodHata{display:none;margin-top:.5rem;padding:.6rem .8rem;border:1px solid var(--bad);background:#2a1519;color:#ffd5d5;border-radius:8px;white-space:pre-wrap}
+#kodHata.show{display:block}
+#kodTamam{margin-top:.5rem;color:var(--good);min-height:1.4em}
+.hint{color:var(--muted);font-size:.9rem}
+code{background:var(--panel2);padding:.05rem .35rem;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+details{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+details ol,details ul{margin:.5rem 0 .2rem 1.1rem;padding:0}
+footer{padding:1.5rem 1rem;text-align:center;color:var(--muted);font-size:.9rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.layout>*,.stack>*,.field>*{min-width:0}
+.tablo{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+.tablo th,.tablo td{border-bottom:1px solid var(--border);padding:.4rem .5rem;text-align:left}
+.tablo th{color:var(--muted);font-weight:600}
+.tablo td.ok{color:var(--good)} .tablo td.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<a class="skip" href="#sim">Simülatöre atla</a>
+<header class="top">
+  <div>
+    <h1>Labirent Çözen Robot Simülatörü</h1>
+    <p>Sağ el, sol el ve taşma algoritmasını aynı labirentte yarıştır ya da kendi algoritmanı yaz.</p>
+  </div>
+  <nav aria-label="Gezinme"><a href="../index.html">← Tüm simülatörler</a></nav>
+</header>
+
+<div class="wrap">
+<main class="layout" id="sim">
+<section class="card" aria-labelledby="sahaBaslik">
+    <h2 id="sahaBaslik" class="vh">Labirent ve çalıştırma kontrolleri</h2>
+    <div class="scorebar">
+      <span class="badge" id="labBilgi">16×16 · tohum 1</span>
+      <span class="badge" id="algBilgi">Sağ el kuralı</span>
+    </div>
+    <p id="durum" role="status" aria-live="polite">Hazır. Algoritmayı seç ve “Başlat” düğmesine bas.</p>
+    <div class="canvas-box"><canvas id="cv" width="640" height="640" role="img" aria-label="Labirent: mavi daire robot, yeşil kareler hedef.">Tarayıcınız canvas desteklemiyor.</canvas></div>
+    <div class="controls" role="group" aria-label="Çalıştırma kontrolleri">
+      <button type="button" id="btnBaslat" class="primary">▶ Başlat</button>
+      <button type="button" id="btnDuraklat">⏸ Duraklat</button>
+      <button type="button" id="btnAdim">⏭ Tek adım</button>
+      <button type="button" id="btnSifirla">↺ Sıfırla</button>
+      <label for="hiz">Hız:</label>
+      <select id="hiz" aria-label="Saniyedeki adım sayısı">
+        <option value="2">2 adım/sn</option><option value="5">5 adım/sn</option><option value="10" selected>10 adım/sn</option>
+        <option value="25">25 adım/sn</option><option value="60">60 adım/sn</option><option value="250">250 adım/sn</option><option value="0">Anında</option>
+      </select>
+    </div>
+    <div class="controls">
+      <label class="check" style="margin:0"><input type="checkbox" id="bilinenGoster" checked> Robotun bildiği duvarları göster</label>
+      <label class="check" style="margin:0"><input type="checkbox" id="sayiGoster" checked> Taşma sayılarını göster</label>
+    </div>
+    <p class="hint">Robot sol alt köşeden (mavi) başlar, yeşil hedefe gitmeye çalışır. Robot yalnızca bulunduğu hücrenin duvarlarını görür. Taşma (flood-fill) algoritmasında soluk çizgiler henüz görülmemiş duvarlardır.</p>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="olcBaslik">
+      <h2 id="olcBaslik">Ölçümler</h2>
+      <div class="grid2">
+        <div class="stat"><span class="k">Aşama</span><span class="v" id="sAsama">Bekliyor</span></div>
+        <div class="stat"><span class="k">Adım sayısı</span><span class="v" id="sAdim">0</span></div>
+        <div class="stat"><span class="k">Ziyaret edilen hücre</span><span class="v" id="sZiyaret">0</span></div>
+        <div class="stat"><span class="k">Hedefe giden yol</span><span class="v" id="sYol">—</span></div>
+        <div class="stat"><span class="k">Simülasyon süresi</span><span class="v" id="sSure">0,0 sn</span></div>
+        <div class="stat"><span class="k">En kısa yol (karşılaştırma için)</span><span class="v" id="sEnKisa">—</span></div>
+        <div class="stat"><span class="k">Duvar sensörleri (sol / ön / sağ)</span><span class="v" id="sSensor">— / — / —</span></div>
+        <div class="stat"><span class="k">Konum ve yön</span><span class="v" id="sKonum">—</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="ayarBaslik">
+      <h2 id="ayarBaslik">Labirent ve algoritma</h2>
+      <div role="tablist" aria-label="Algoritma modu">
+        <button type="button" role="tab" id="tabHazir" aria-selected="true" aria-controls="panelHazir">Hazır algoritma</button>
+        <button type="button" role="tab" id="tabKod" aria-selected="false" aria-controls="panelKod" tabindex="-1">Kod modu</button>
+      </div>
+      <div id="panelHazir" role="tabpanel" aria-labelledby="tabHazir">
+        <div class="field sel"><label for="algoritma">Algoritma</label>
+          <select id="algoritma"><option value="sag">Sağ el kuralı</option><option value="sol">Sol el kuralı</option><option value="flood">Taşma (flood-fill)</option></select></div>
+        <label class="check" for="hizliKosu"><input type="checkbox" id="hizliKosu" checked> Taşmada keşiften sonra başlangıca dön ve hızlı koşu yap</label>
+      </div>
+      <div id="panelKod" role="tabpanel" aria-labelledby="tabKod" hidden>
+        <p class="hint"><code>adim(s)</code> fonksiyonu her hücrede bir kez çağrılır ve <code>'ileri'</code>, <code>'sag'</code>, <code>'sol'</code>, <code>'geri'</code> ya da <code>'dur'</code> döndürmelidir. <code>'sag'</code> sağa dönüp bir hücre ilerlemek demektir.</p>
+        <label for="kod" class="vh">Labirent algoritması kodu</label>
+        <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="kodYardim"></textarea>
+        <div class="controls">
+          <button type="button" id="btnKodUygula">✔ Kodu denetle ve uygula</button>
+          <button type="button" id="btnKodOrnek">Örneği geri yükle</button>
+        </div>
+        <div id="kodTamam" role="status" aria-live="polite"></div>
+        <div id="kodHata" role="alert"></div>
+        <details id="kodYardim"><summary>s nesnesi: kullanabileceğin değerler</summary>
+          <ul>
+<li><code>s.duvar.on</code>, <code>s.duvar.sol</code>, <code>s.duvar.sag</code>, <code>s.duvar.arka</code>: <code>true</code> ise o yönde duvar var.</li>
+            <li><code>s.x</code>, <code>s.y</code>: hücre konumu (sol üst köşe 0, 0). <code>s.yon</code>: 0 kuzey, 1 doğu, 2 güney, 3 batı.</li>
+            <li><code>s.hedef</code>: hedef hücrelerin listesi, örn. <code>[{x: 7, y: 7}, …]</code>. <code>s.boyut</code>: labirentin kenar uzunluğu (hücre).</li>
+            <li><code>s.ziyaret</code>: bulunduğun hücreye kaçıncı gelişin. <code>s.komsuZiyaret.on</code> / <code>.sol</code> / <code>.sag</code> / <code>.arka</code>: o yöndeki komşu hücreye kaç kez gidildiği.</li>
+            <li><code>s.adim</code>: şimdiye kadarki adım sayısı. <code>s.hafiza</code>: çalıştırma boyunca kalıcı boş bir nesne.</li>
+            <li>Duvara doğru gitmek istersen robot yalnızca döner ve bu bir “duvara çarpma” olarak sayılır.</li>
+            <li><code>Math</code> kullanılabilir. <code>window</code>, <code>document</code>, <code>fetch</code> gibi tarayıcı nesneleri kapalıdır.</li>
+          </ul>
+          <p class="hint"><strong>Dikkat:</strong> kodda sonsuz döngü (<code>while(true)</code>) yazarsan sekme donabilir; döngü yerine <code>s.hafiza</code> ile durum tut.</p>
+        </details>
+      </div>
+      <h3>Labirent</h3>
+      <div class="field sel"><label for="boyut">Boyut</label>
+        <select id="boyut"><option value="8">8 × 8</option><option value="12">12 × 12</option><option value="16" selected>16 × 16 (micromouse)</option></select></div>
+      <div class="field sel"><label for="hedefTip">Hedef</label>
+        <select id="hedefTip"><option value="orta">Orta (2 × 2, micromouse gibi)</option><option value="kose">Sağ üst köşe</option></select></div>
+      <div class="field sel"><label for="tohum">Tohum (aynı sayı = aynı labirent)</label>
+        <input type="number" id="tohum" min="1" max="999999" step="1" value="1" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;min-height:40px;width:100%"></div>
+      <label class="check" for="donguler"><input type="checkbox" id="donguler"> Döngülü labirent (bazı iç duvarları kaldır)</label>
+      <div class="controls">
+        <button type="button" id="btnYeni">🎲 Yeni rastgele labirent</button>
+        <button type="button" id="btnOlustur">Bu tohumla oluştur</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="karsBaslik">
+      <h2 id="karsBaslik">Karşılaştırma</h2>
+      <p class="hint">Algoritmaları aynı labirentte çalıştırıp sonuçları yan yana görürsün. Kod modu seçiliyse senin kodun da tabloya eklenir.</p>
+      <div class="controls" style="margin-top:0"><button type="button" id="btnKarsilastir">Algoritmaları karşılaştır</button></div>
+      <div style="overflow-x:auto;margin-top:.6rem">
+        <table class="tablo" id="karsTablo">
+          <caption class="vh">Algoritma karşılaştırma tablosu</caption>
+          <thead><tr><th scope="col">Algoritma</th><th scope="col">Sonuç</th><th scope="col">Adım</th><th scope="col">Ziyaret</th><th scope="col">Yol</th><th scope="col">Süre</th></tr></thead>
+          <tbody><tr><td colspan="6" class="hint">Henüz karşılaştırma yapılmadı.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="logBaslik">
+      <h2 id="logBaslik">Olay günlüğü</h2>
+      <ul id="log" role="log" aria-live="off" aria-label="Olay günlüğü" tabindex="0"></ul>
+    </section>
+  </div>
+</main>
+
+<section class="card" id="deneyler" style="margin-top:1rem" aria-labelledby="deneyBaslik">
+  <h2 id="deneyBaslik">Ders deneyleri</h2>
+<p class="hint">Her deneyde yalnızca <strong>bir</strong> ayarı değiştir. Sonuçları bir tabloya yaz ve yorumla. Aynı tohum aynı labirenti verdiği için arkadaşınla aynı labirentte yarışabilirsin.</p>
+  <details>
+    <summary>Deney 1 – Sağ el mi sol el mi?</summary>
+    <ol>
+      <li>Boyut 16 × 16, hedef orta. 5 farklı tohumla “Algoritmaları karşılaştır” düğmesine bas.</li>
+      <li>Sağ el ve sol el kuralının adım sayılarını yaz. Hangisi daha çok kazandı?</li>
+      <li><strong>Soru:</strong> Bir labirentte sağ el iyi, başka birinde sol el iyi çıkıyorsa bu neye bağlıdır? İkisi aynı labirentte hiç aynı yolu izler mi?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 2 – Döngülü labirentte duvar takip</summary>
+    <ol>
+      <li>“Döngülü labirent” kutusunu işaretle, hedefi orta yap ve birkaç tohum dene.</li>
+      <li>Duvar takip eden robot ne zaman hedefe ulaşamıyor? Günlükte “döngüye girdi” yazısını ara.</li>
+      <li><strong>Soru:</strong> Hedef bir “ada”nın yanındaysa el kuralı neden çalışmaz? Taşma algoritması bu durumdan neden etkilenmez?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 3 – Keşif ve hızlı koşu</summary>
+    <ol>
+      <li>Taşma algoritmasını seç, hızlı koşu kutusu açık olsun. Keşif, dönüş ve hızlı koşu adımlarını ayrı ayrı yaz.</li>
+      <li>Hızlı koşudaki yol uzunluğunu “En kısa yol” değeriyle karşılaştır. Eşit mi?</li>
+      <li><strong>Soru:</strong> Gerçek micromouse yarışmalarında robota birkaç deneme hakkı verilir. Keşfe harcanan süre neden boşa gitmiş sayılmaz?</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Deney 4 – Kendi algoritmanı yaz</summary>
+    <ol>
+      <li>Kod modunda <code>s.komsuZiyaret</code> değerini kullanarak “en az gidilen yöne git” kuralını yaz (Trémaux yöntemine benzer).</li>
+      <li>Döngülü labirentte sağ el kuralıyla karşılaştır.</li>
+    </ol>
+  </details>
+</section>
+</div>
+
+<footer>
+  <p><a href="../index.html">Robot Yarışma Simülatörleri</a> · <a href="https://github.com/ekzeybek/robot-yarisma-simulatorleri" rel="noopener">Kaynak kodu</a> · 0BSD lisansı</p>
+</footer>
+
+<script type="text/plain" id="varsayilanKod">// Örnek: sağ el kuralı. Sağ boşsa sağa, değilse ileri, o da kapalıysa sola, hiçbiri olmuyorsa geri dön.
+// s.duvar.on / .sol / .sag  -> true ise o yönde duvar var
+// Dönüş değeri: 'ileri', 'sag', 'sol', 'geri' veya 'dur'
+function adim(s) {
+  if (!s.duvar.sag) return 'sag';
+  if (!s.duvar.on) return 'ileri';
+  if (!s.duvar.sol) return 'sol';
+  return 'geri';
+
+  // Başka bir fikir: en az gidilen komşuya git
+  // const z = s.komsuZiyaret, yonler = ['ileri', 'sag', 'sol', 'geri'];
+  // const say = [s.duvar.on ? 1e9 : z.on, s.duvar.sag ? 1e9 : z.sag, s.duvar.sol ? 1e9 : z.sol, z.arka + 0.5];
+  // return yonler[say.indexOf(Math.min(...say))];
+}
+</script>
+
+<script>
+(function () {
+'use strict';
+function $(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function fmtN(n, k) { var s = n.toFixed(k); if (/^-0(\.0*)?$/.test(s)) s = s.slice(1); return s.replace('.', ','); }
+function fmt1(n) { return fmtN(n, 1); }
+
+/* ---------- Kod modu yardımcıları (sumo ile aynı) ---------- */
+var BLOCKED = ['window', 'document', 'globalThis', 'self', 'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'Function', 'parent', 'top'];
+function compileUser(code, ad, ornek) {
+  var body = '"use strict";' + code + '\n;return (typeof ' + ad + ' === "function") ? ' + ad + ' : undefined;';
+  var fn = new Function(BLOCKED.join(','), body);
+  var res = fn.apply(null, BLOCKED.map(function () { return undefined; }));
+  if (!res) { var e = new Error(ad + ' adında bir fonksiyon bulunamadı. Kodun ' + ornek + ' şeklinde olmalı.'); e.tr = true; throw e; }
+  return res;
+}
+function trErr(e) {
+  if (e && e.tr) return e.message;
+  var m = String((e && e.message) || e), name = (e && e.name) || 'Error', tr;
+  if (name === 'SyntaxError') tr = 'Sözdizimi hatası: kodda yazım hatası var (parantez, süslü parantez, tırnak veya virgülleri kontrol et). Ayrıntı: ' + m;
+  else if (name === 'ReferenceError') {
+    var mm = m.match(/^(\S+) is not defined/);
+    tr = mm ? 'Tanımsız değişken: "' + mm[1] + '" kullanılmadan önce tanımlanmalı (let/const ile). Büyük-küçük harfe de dikkat et.' : 'Referans hatası: ' + m;
+  } else if (name === 'TypeError') {
+    var m2 = m.match(/Cannot read propert(?:y|ies) of (\w+)/);
+    tr = 'Tür hatası: ' + m + (m2 ? ' (bir değişken boş, yani undefined/null iken içindeki bir alana erişmeye çalışıyorsun)' : ' (bir değer beklediğin türde değil)');
+  } else if (name === 'RangeError') tr = 'Aralık hatası: ' + m;
+  else tr = name + ': ' + m;
+  var ln = e && e.stack ? String(e.stack).match(/<anonymous>:(\d+):\d+/) : null;
+  if (ln) { var n = +ln[1] - 2; if (n >= 1) tr += ' (satır ≈ ' + n + ')'; }
+  return tr;
+}
+function showCodeError(msg) { var el = $('kodHata'); el.textContent = msg ? 'Hata: ' + msg : ''; el.classList.toggle('show', !!msg); if (msg) $('kodTamam').textContent = ''; }
+
+/* ---------- Günlük ve durum ---------- */
+var logEl = $('log');
+function log(text, cls) {
+  var li = document.createElement('li');
+  var t = document.createElement('span'); t.className = 't'; t.textContent = logTime();
+  var m = document.createElement('span'); if (cls) m.className = cls; m.textContent = text;
+  li.appendChild(t); li.appendChild(m); logEl.appendChild(li);
+  while (logEl.children.length > 150) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setStatus(t) { $('durum').textContent = t; }
+
+/* ---------- Sekmeler ve kaydırıcılar ---------- */
+function kodSecili() { return $('tabKod').getAttribute('aria-selected') === 'true'; }
+function selectTab(kod) {
+  $('tabKod').setAttribute('aria-selected', kod ? 'true' : 'false'); $('tabHazir').setAttribute('aria-selected', kod ? 'false' : 'true');
+  $('tabKod').tabIndex = kod ? 0 : -1; $('tabHazir').tabIndex = kod ? -1 : 0;
+  $('panelKod').hidden = !kod; $('panelHazir').hidden = kod;
+}
+$('tabHazir').addEventListener('click', function () { selectTab(false); });
+$('tabKod').addEventListener('click', function () { selectTab(true); });
+document.querySelector('[role=tablist]').addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var k = !kodSecili(); selectTab(k); (k ? $('tabKod') : $('tabHazir')).focus(); }
+});
+function updateOutputs() {
+  var rs = document.querySelectorAll('input[type=range]');
+  for (var i = 0; i < rs.length; i++) {
+    var o = $(rs[i].id + 'Out'); if (!o) continue;
+    var d = +(rs[i].getAttribute('data-dec') || 0), v = +rs[i].value;
+    o.textContent = (d ? fmtN(v, d) : String(v)) + (rs[i].getAttribute('data-unit') || '');
+  }
+}
+function codeTools(key, ad, ornek) {
+  var saved = null; try { saved = localStorage.getItem(key); } catch (x) {}
+  $('kod').value = saved || $('varsayilanKod').textContent;
+  $('btnKodOrnek').addEventListener('click', function () { $('kod').value = $('varsayilanKod').textContent; showCodeError(''); $('kodTamam').textContent = 'Örnek kod geri yüklendi.'; });
+  return function apply(sessiz) {
+    try {
+      var f = compileUser($('kod').value, ad, ornek); showCodeError('');
+      if (!sessiz) $('kodTamam').textContent = 'Kod derlendi. Başlat’a basınca bu kod kullanılır.';
+      try { localStorage.setItem(key, $('kod').value); } catch (x) {}
+      return f;
+    } catch (e) { showCodeError(trErr(e)); return null; }
+  };
+}
+
+/* ---------- Labirent: duvarlar bit maskesi olarak tutulur (K=1, D=2, G=4, B=8) ---------- */
+var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], BIT = [1, 2, 4, 8];
+var YON = ['kuzey', 'doğu', 'güney', 'batı'];
+var T_HUCRE = 0.4, T_DONUS = 0.2, T_HIZLI = 0.2;
+var ALG_AD = { sag: 'Sağ el kuralı', sol: 'Sol el kuralı', flood: 'Taşma (flood-fill)', kod: 'Senin kodun' };
+var ASAMA_AD = { ara: 'Arama', kesif: 'Keşif (hedefe)', donus: 'Başlangıca dönüş', hizli: 'Hızlı koşu', bitti: 'Bitti' };
+
+function rng(seed) {
+  var a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+var M = null; // { n, w, goals, sx, sy, seed }
+function carve(w, x, y, d) { w[y][x] &= ~BIT[d]; w[y + DY[d]][x + DX[d]] &= ~BIT[(d + 2) % 4]; }
+function generate(n, seed, loops, hedef) {
+  var r = rng(seed * 7919 + n), w = [], seen = [], x, y;
+  for (y = 0; y < n; y++) { w.push([]); seen.push([]); for (x = 0; x < n; x++) { w[y].push(15); seen[y].push(false); } }
+  var goals = [], stack = [];
+  if (hedef === 'orta') {
+    var h = n / 2 - 1;
+    goals = [{ x: h, y: h }, { x: h + 1, y: h }, { x: h, y: h + 1 }, { x: h + 1, y: h + 1 }];
+    carve(w, h, h, 1); carve(w, h, h + 1, 1); carve(w, h, h, 2); carve(w, h + 1, h, 2);
+    goals.forEach(function (g) { seen[g.y][g.x] = true; });
+    var giris = goals[Math.floor(r() * 4)];
+    stack.push([giris.x, giris.y]); // hedef bölgesinin tek giriş hücresi
+  } else {
+    goals = [{ x: n - 1, y: 0 }];
+    seen[n - 1][0] = true; stack.push([0, n - 1]);
+  }
+  while (stack.length) {
+    var c = stack[stack.length - 1], nb = [];
+    for (var d = 0; d < 4; d++) { var nx = c[0] + DX[d], ny = c[1] + DY[d]; if (nx >= 0 && ny >= 0 && nx < n && ny < n && !seen[ny][nx]) nb.push(d); }
+    if (!nb.length) { stack.pop(); continue; }
+    var k = nb[Math.floor(r() * nb.length)];
+    carve(w, c[0], c[1], k); seen[c[1] + DY[k]][c[0] + DX[k]] = true; stack.push([c[0] + DX[k], c[1] + DY[k]]);
+  }
+  if (loops) {
+    var adet = Math.round(n * n * 0.07), deneme = 0;
+    while (adet > 0 && deneme++ < 5000) {
+      x = Math.floor(r() * n); y = Math.floor(r() * n); var dd = Math.floor(r() * 4);
+      var ax = x + DX[dd], ay = y + DY[dd];
+      if (ax < 0 || ay < 0 || ax >= n || ay >= n || !(w[y][x] & BIT[dd])) continue;
+      carve(w, x, y, dd); adet--;
+    }
+  }
+  return { n: n, w: w, goals: goals, sx: 0, sy: n - 1, seed: seed, loops: loops };
+}
+function isGoal(m, x, y) { for (var i = 0; i < m.goals.length; i++) if (m.goals[i].x === x && m.goals[i].y === y) return true; return false; }
+function bfs(m, w, targets, passable) {
+  var n = m.n, dist = new Int16Array(n * n).fill(-1), q = [];
+  targets.forEach(function (t) { dist[t.y * n + t.x] = 0; q.push(t.y * n + t.x); });
+  for (var qi = 0; qi < q.length; qi++) {
+    var c = q[qi], x = c % n, y = (c - x) / n;
+    for (var d = 0; d < 4; d++) {
+      if (w[y][x] & BIT[d]) continue;
+      var nx = x + DX[d], ny = y + DY[d]; if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+      var j = ny * n + nx; if (dist[j] >= 0 || (passable && !passable(nx, ny))) continue;
+      dist[j] = dist[c] + 1; q.push(j);
+    }
+  }
+  return dist;
+}
+function shortest(m) { return bfs(m, m.w, m.goals)[m.sy * m.n + m.sx]; }
+function turnCost(k) { return k === 0 ? 0 : (k === 2 ? 2 * T_DONUS : T_DONUS); }
+
+/* ---------- Çalıştırma kaydı ---------- */
+function newRun(m, alg) {
+  return { alg: alg, m: m, tr: [{ x: m.sx, y: m.sy, d: 0, ph: alg === 'flood' ? 'kesif' : 'ara', t: 0 }], first: new Int32Array(m.n * m.n).fill(-1),
+    ok: false, reason: '', bumps: 0, floods: null, pathLen: null, phaseSteps: {} };
+}
+function push(run, x, y, d, ph, dt) {
+  var p = run.tr[run.tr.length - 1];
+  run.tr.push({ x: x, y: y, d: d, ph: ph, t: p.t + dt });
+  var i = y * run.m.n + x; if (run.first[i] < 0) run.first[i] = run.tr.length - 1;
+  run.phaseSteps[ph] = (run.phaseSteps[ph] || 0) + 1;
+}
+function finish(run) {
+  var vis = 0; for (var i = 0; i < run.first.length; i++) if (run.first[i] >= 0) vis++;
+  run.visited = vis; run.steps = run.tr.length - 1; run.time = run.tr[run.tr.length - 1].t;
+  if (run.pathLen === null && run.ok) run.pathLen = run.steps;
+  return run;
+}
+
+function runHand(m, sag) {
+  var run = newRun(m, sag ? 'sag' : 'sol'), x = m.sx, y = m.sy, d = 0, seen = {}, sira = sag ? [1, 0, 3, 2] : [3, 0, 1, 2];
+  run.first[y * m.n + x] = 0;
+  while (true) {
+    if (isGoal(m, x, y)) { run.ok = true; break; }
+    var key = x + ',' + y + ',' + d;
+    if (seen[key]) { run.reason = 'Döngüye girdi, hedefe ulaşamadı'; break; }
+    seen[key] = true;
+    for (var i = 0; i < 4; i++) { var nd = (d + sira[i]) % 4; if (!(m.w[y][x] & BIT[nd])) break; }
+    x += DX[nd]; y += DY[nd]; push(run, x, y, nd, 'ara', turnCost(sira[i]) + T_HUCRE); d = nd;
+  }
+  return finish(run);
+}
+
+function runFlood(m, hizli) {
+  var n = m.n, run = newRun(m, 'flood'), kw = [], vis = [], x = m.sx, y = m.sy, d = 0, i;
+  for (var yy = 0; yy < n; yy++) { kw.push([]); vis.push([]); for (var xx = 0; xx < n; xx++) {
+    kw[yy].push((yy === 0 ? 1 : 0) | (xx === n - 1 ? 2 : 0) | (yy === n - 1 ? 4 : 0) | (xx === 0 ? 8 : 0)); vis[yy].push(false); } }
+  run.first[y * n + x] = 0; run.floods = [];
+  function sense(x, y) {
+    vis[y][x] = true; kw[y][x] = m.w[y][x];
+    for (var d = 0; d < 4; d++) { var nx = x + DX[d], ny = y + DY[d]; if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+      if (m.w[y][x] & BIT[d]) kw[ny][nx] |= BIT[(d + 2) % 4]; }
+  }
+  function git(targets, ph) {
+    var limit = n * n * 6;
+    while (limit-- > 0) {
+      sense(x, y);
+      var dist = bfs(m, kw, targets);
+      run.floods[run.tr.length - 1] = dist;
+      if (dist[y * n + x] === 0) return true;
+      if (dist[y * n + x] < 0) return false;
+      var best = -1, bv = 1e9;
+      for (var k = 0; k < 4; k++) { var nd = (d + [0, 1, 3, 2][k]) % 4; // önce düz git
+        if (kw[y][x] & BIT[nd]) continue;
+        var v = dist[(y + DY[nd]) * n + x + DX[nd]]; if (v >= 0 && v < bv) { bv = v; best = nd; } }
+      if (best < 0) return false;
+      x += DX[best]; y += DY[best]; push(run, x, y, best, ph, turnCost((best - d + 4) % 4) + T_HUCRE); d = best;
+    }
+    return false;
+  }
+  if (!git(m.goals, 'kesif')) { run.reason = 'Hedefe yol bulunamadı'; return finish(run); }
+  run.ok = true; run.reachIdx = run.tr.length - 1;
+  if (!hizli) { run.pathLen = run.tr.length - 1; return finish(run); }
+  git([{ x: m.sx, y: m.sy }], 'donus');
+  // Hızlı koşu: yalnızca görülmüş hücrelerden geçen en kısa yol
+  run.floods[run.tr.length - 1] = null;
+  var dist = bfs(m, kw, m.goals, function (a, b) { return vis[b][a]; });
+  var len = 0;
+  while (dist[y * n + x] > 0) {
+    var cur = dist[y * n + x], ch = -1;
+    for (var k = 0; k < 4; k++) { var nd = (d + [0, 1, 3, 2][k]) % 4; if (kw[y][x] & BIT[nd]) continue;
+      var j = (y + DY[nd]) * n + x + DX[nd]; if (dist[j] === cur - 1) { ch = nd; break; } }
+    if (ch < 0) break;
+    var dt = (ch === d ? 0 : 0.15) + T_HIZLI;
+    x += DX[ch]; y += DY[ch]; push(run, x, y, ch, 'hizli', dt); d = ch; len++;
+  }
+  run.pathLen = len;
+  run.fastTime = 0; for (i = run.tr.length - len; i < run.tr.length; i++) run.fastTime += run.tr[i].t - run.tr[i - 1].t;
+  return finish(run);
+}
+
+function runUser(m, fn) {
+  var n = m.n, run = newRun(m, 'kod'), x = m.sx, y = m.sy, d = 0, hafiza = {}, cnt = new Int32Array(n * n), limit = n * n * 10;
+  run.first[y * n + x] = 0; cnt[y * n + x] = 1;
+  var REL = { ileri: 0, sag: 1, geri: 2, sol: 3 };
+  function wall(dd) { return !!(m.w[y][x] & BIT[dd]); }
+  function kz(dd) { var nx = x + DX[dd], ny = y + DY[dd]; return (nx < 0 || ny < 0 || nx >= n || ny >= n) ? 0 : cnt[ny * n + nx]; }
+  for (var step = 0; step < limit; step++) {
+    if (isGoal(m, x, y)) { run.ok = true; break; }
+    var s = { duvar: { on: wall(d), sag: wall((d + 1) % 4), arka: wall((d + 2) % 4), sol: wall((d + 3) % 4) }, x: x, y: y, yon: d,
+      hedef: m.goals.map(function (g) { return { x: g.x, y: g.y }; }), boyut: n, ziyaret: cnt[y * n + x],
+      komsuZiyaret: { on: kz(d), sag: kz((d + 1) % 4), arka: kz((d + 2) % 4), sol: kz((d + 3) % 4) }, adim: step, hafiza: hafiza };
+    var out = fn(s);
+    if (out === 'dur') { run.reason = 'Kod “dur” dedi'; break; }
+    if (!(out in REL)) { var e = new Error('adim() fonksiyonu \'ileri\', \'sag\', \'sol\', \'geri\' ya da \'dur\' döndürmeli. Şu an dönen değer: ' + JSON.stringify(out)); e.tr = true; throw e; }
+    var nd = (d + REL[out]) % 4;
+    if (wall(nd)) { run.bumps++; d = nd; var p = run.tr[run.tr.length - 1]; p.d = nd; p.t += T_DONUS; continue; }
+    x += DX[nd]; y += DY[nd]; cnt[y * n + x]++; push(run, x, y, nd, 'ara', turnCost(REL[out]) + T_HUCRE); d = nd;
+  }
+  if (!run.ok && !run.reason) run.reason = 'Adım sınırı (' + limit + ') aşıldı, hedefe ulaşamadı';
+  return finish(run);
+}
+
+/* ---------- Durum ---------- */
+var st = { run: null, idx: 0, frac: 0, playing: false, done: false };
+var applyCode = codeTools('labirent-kod', 'adim', 'function adim(s) { ... return \'ileri\'; }');
+function logTime() { return st.run ? fmt1(st.run.tr[Math.min(st.idx, st.run.tr.length - 1)].t) + ' sn' : '0,0 sn'; }
+
+function buildMaze(logIt) {
+  var n = +$('boyut').value, seed = Math.max(1, Math.floor(+$('tohum').value || 1));
+  $('tohum').value = seed;
+  M = generate(n, seed, $('donguler').checked, $('hedefTip').value);
+  M.short = shortest(M);
+  st.run = null; st.idx = 0; st.frac = 0; st.playing = false; st.done = false;
+  $('labBilgi').textContent = n + '×' + n + ' · tohum ' + seed + (M.loops ? ' · döngülü' : '');
+  $('sEnKisa').textContent = M.short + ' hücre';
+  $('karsTablo').tBodies[0].innerHTML = '<tr><td colspan="6" class="hint">Bu labirentte henüz karşılaştırma yapılmadı.</td></tr>';
+  if (logIt) log('Labirent oluşturuldu: ' + n + '×' + n + ', tohum ' + seed + (M.loops ? ', döngülü' : '') + '. En kısa yol ' + M.short + ' hücre.');
+  setStatus('Hazır. Algoritmayı seç ve “Başlat” düğmesine bas.');
+  updateButtons();
+}
+function makeRun(alg, fn) {
+  if (alg === 'sag') return runHand(M, true);
+  if (alg === 'sol') return runHand(M, false);
+  if (alg === 'flood') return runFlood(M, $('hizliKosu').checked);
+  return runUser(M, fn);
+}
+function prepare() {
+  var alg = kodSecili() ? 'kod' : $('algoritma').value, fn = null;
+  if (alg === 'kod') { fn = applyCode(true); if (!fn) { setStatus('Kodunda hata var. Hatayı düzeltip tekrar dene.'); return false; } }
+  try { st.run = makeRun(alg, fn); }
+  catch (e) { var msg = trErr(e); showCodeError(msg); log('Kod hatası: ' + msg, 'e'); setStatus('Kodunda hata var, çalıştırma durduruldu.'); st.run = null; return false; }
+  st.idx = 0; st.frac = 0; st.done = false; st.lastPh = '';
+  $('algBilgi').textContent = ALG_AD[alg];
+  log(ALG_AD[alg] + ' başladı');
+  return true;
+}
+function onStart() {
+  if (st.playing) return;
+  if (!st.run || st.done) { if (!prepare()) { updateButtons(); return; } }
+  st.playing = true; setStatus(ALG_AD[st.run.alg] + ' çalışıyor…');
+  if (+$('hiz').value === 0) { st.idx = st.run.tr.length - 1; onStepChange(); }
+  updateButtons();
+}
+function onPause() { if (st.playing) { st.playing = false; setStatus('Duraklatıldı. Devam etmek için “Başlat”a bas.'); log('Duraklatıldı'); updateButtons(); } }
+function onStep() {
+  if (st.playing) return;
+  if (!st.run || st.done) { if (!prepare()) return; }
+  if (st.idx < st.run.tr.length - 1) { st.idx++; st.frac = 0; onStepChange(); }
+  updateButtons();
+}
+function onReset() {
+  st.playing = false; st.idx = 0; st.frac = 0; st.done = false; st.run = null;
+  $('sAsama').textContent = 'Bekliyor'; setStatus('Sıfırlandı. “Başlat” ile yeniden çalıştır.'); log('Sıfırlandı'); updateButtons();
+}
+function onStepChange() {
+  var r = st.run, p = r.tr[st.idx];
+  if (p.ph !== st.lastPh) {
+    if (st.lastPh) log('Aşama: ' + ASAMA_AD[p.ph], 's');
+    st.lastPh = p.ph;
+  }
+  if (r.reachIdx === st.idx && r.alg === 'flood') log('Hedef bulundu: keşif ' + st.idx + ' adım', 'w');
+  if (st.idx >= r.tr.length - 1) {
+    st.playing = false; st.done = true; st.frac = 0;
+    var msg;
+    if (r.ok) {
+      msg = ALG_AD[r.alg] + ': hedefe ulaştı. ' + r.steps + ' adım, ' + r.visited + ' hücre ziyaret, yol ' + r.pathLen + ' hücre, ' + fmt1(r.time) + ' sn.';
+      if (r.alg === 'flood' && r.fastTime !== undefined) msg += ' Hızlı koşu ' + fmt1(r.fastTime) + ' sn.';
+      log(msg, 'w');
+    } else { msg = ALG_AD[r.alg] + ': ' + r.reason + ' (' + r.steps + ' adım).'; log(msg, 'e'); }
+    if (r.bumps) log('Duvara çarpma: ' + r.bumps + ' kez', 'e');
+    setStatus(msg);
+  }
+  updateButtons();
+}
+function updateButtons() {
+  $('btnBaslat').disabled = st.playing;
+  $('btnBaslat').textContent = (st.run && !st.done && st.idx > 0 && !st.playing) ? '▶ Devam' : '▶ Başlat';
+  $('btnDuraklat').disabled = !st.playing;
+  $('btnAdim').disabled = st.playing;
+}
+
+/* ---------- Karşılaştırma ---------- */
+function compare() {
+  var algs = ['sag', 'sol', 'flood'], fn = null;
+  if (kodSecili()) { fn = applyCode(true); algs.push('kod'); }
+  var tb = $('karsTablo').tBodies[0]; tb.innerHTML = '';
+  var sonuc = [];
+  algs.forEach(function (a) {
+    var tr = document.createElement('tr'), r = null, err = null;
+    if (a === 'kod' && !fn) err = 'Kod hatası';
+    else { try { r = makeRun(a, fn); } catch (e) { err = 'Kod hatası'; showCodeError(trErr(e)); } }
+    var cells = r ? [ALG_AD[a], r.ok ? 'Ulaştı' : 'Ulaşamadı', r.steps, r.visited, r.ok ? r.pathLen : '—', fmt1(r.time) + ' sn'] : [ALG_AD[a], err, '—', '—', '—', '—'];
+    cells.forEach(function (c, i) { var td = document.createElement(i === 0 ? 'th' : 'td'); if (i === 0) td.scope = 'row'; td.textContent = c; if (i === 1) td.className = (r && r.ok) ? 'ok' : 'no'; tr.appendChild(td); });
+    tb.appendChild(tr);
+    if (r) sonuc.push(ALG_AD[a] + ' ' + (r.ok ? r.steps + ' adım' : 'ulaşamadı'));
+  });
+  log('Karşılaştırma (tohum ' + M.seed + '): ' + sonuc.join(', '));
+}
+
+/* ---------- Çizim ---------- */
+var cv = $('cv'), ctx = cv.getContext('2d');
+function fit() { var dpr = window.devicePixelRatio || 1, w = Math.max(200, Math.round(cv.clientWidth * dpr)); if (cv.width !== w) { cv.width = w; cv.height = w; } }
+var PH_RENK = { ara: '#ffb347', kesif: '#ffb347', donus: '#c39bff', hizli: '#5ad17a' };
+function render() {
+  fit();
+  var W = cv.width, n = M.n, pad = W * 0.03, cs = (W - 2 * pad) / n, r = st.run;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1a2030'; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = '#10141d'; ctx.fillRect(pad, pad, cs * n, cs * n);
+  function cell(x, y, c) { ctx.fillStyle = c; ctx.fillRect(pad + x * cs, pad + y * cs, cs, cs); }
+  var x, y, i, idx = r ? st.idx : 0;
+  if (r) for (i = 0; i < r.first.length; i++) if (r.first[i] >= 0 && r.first[i] <= idx) cell(i % n, Math.floor(i / n), 'rgba(255,179,71,0.13)');
+  M.goals.forEach(function (g) { cell(g.x, g.y, 'rgba(90,209,122,0.35)'); });
+  cell(M.sx, M.sy, 'rgba(79,179,255,0.25)');
+  // taşma sayıları
+  if (r && r.floods && $('sayiGoster').checked) {
+    var f = null; for (i = idx; i >= 0; i--) if (r.floods[i] !== undefined) { f = r.floods[i]; break; }
+    if (f) {
+      ctx.fillStyle = 'rgba(163,176,194,0.75)'; ctx.font = Math.round(cs * 0.36) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (i = 0; i < f.length; i++) if (f[i] >= 0) ctx.fillText(String(f[i]), pad + (i % n + 0.5) * cs, pad + (Math.floor(i / n) + 0.5) * cs);
+    }
+  }
+  // duvarlar: her hücrenin kuzey ve batı duvarı, son satır/sütunda güney ve doğu
+  var bilinen = r && r.alg === 'flood' && $('bilinenGoster').checked;
+  function gor(cx, cy) { if (!bilinen) return true; if (cx < 0 || cy < 0 || cx >= n || cy >= n) return false; var j = r.first[cy * n + cx]; return j >= 0 && j <= idx; }
+  ctx.lineCap = 'round';
+  function duvar(x0, y0, x1, y1, kk) {
+    ctx.strokeStyle = kk ? '#e6edf3' : 'rgba(163,176,194,0.22)'; ctx.lineWidth = Math.max(1.5, cs * (kk ? 0.09 : 0.05));
+    ctx.beginPath(); ctx.moveTo(pad + x0 * cs, pad + y0 * cs); ctx.lineTo(pad + x1 * cs, pad + y1 * cs); ctx.stroke();
+  }
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var w = M.w[y][x];
+    if (w & 1) duvar(x, y, x + 1, y, y === 0 || gor(x, y) || gor(x, y - 1));
+    if (w & 8) duvar(x, y, x, y + 1, x === 0 || gor(x, y) || gor(x - 1, y));
+    if ((w & 2) && x === n - 1) duvar(x + 1, y, x + 1, y + 1, true);
+    if ((w & 4) && y === n - 1) duvar(x, y + 1, x + 1, y + 1, true);
+  }
+  // iz
+  if (r && idx > 0) {
+    ctx.lineWidth = Math.max(1.5, cs * 0.12); ctx.lineJoin = 'round';
+    for (i = 1; i <= idx; i++) {
+      var a = r.tr[i - 1], b = r.tr[i];
+      ctx.strokeStyle = PH_RENK[b.ph]; ctx.globalAlpha = b.ph === 'hizli' ? 0.95 : 0.55;
+      ctx.beginPath(); ctx.moveTo(pad + (a.x + 0.5) * cs, pad + (a.y + 0.5) * cs); ctx.lineTo(pad + (b.x + 0.5) * cs, pad + (b.y + 0.5) * cs); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // robot
+  var p = r ? r.tr[idx] : { x: M.sx, y: M.sy, d: 0 }, q = (r && idx < r.tr.length - 1) ? r.tr[idx + 1] : p, fr = st.playing ? st.frac : 0;
+  var rx = p.x + (q.x - p.x) * fr, ry = p.y + (q.y - p.y) * fr, ang = (fr > 0.5 ? q.d : p.d) * Math.PI / 2 - Math.PI / 2;
+  ctx.save(); ctx.translate(pad + (rx + 0.5) * cs, pad + (ry + 0.5) * cs); ctx.rotate(ang);
+  ctx.beginPath(); ctx.arc(0, 0, cs * 0.3, 0, 7); ctx.fillStyle = '#4fb3ff'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cs * 0.34, 0); ctx.lineTo(cs * 0.08, -cs * 0.17); ctx.lineTo(cs * 0.08, cs * 0.17); ctx.closePath(); ctx.fillStyle = '#04121f'; ctx.fill();
+  ctx.restore();
+}
+function hud() {
+  var r = st.run, idx = st.idx;
+  var p = r ? r.tr[idx] : { x: M.sx, y: M.sy, d: 0, ph: 'ara', t: 0 };
+  var vis = 0; if (r) for (var i = 0; i < r.first.length; i++) if (r.first[i] >= 0 && r.first[i] <= idx) vis++;
+  $('sAsama').textContent = !r ? 'Bekliyor' : (st.done ? (r.ok ? 'Bitti, hedefte' : 'Bitti, ulaşamadı') : ASAMA_AD[p.ph]);
+  $('sAdim').textContent = String(idx);
+  $('sZiyaret').textContent = vis + ' / ' + M.n * M.n;
+  $('sYol').textContent = (r && st.done && r.ok) ? r.pathLen + ' hücre' : '—';
+  $('sSure').textContent = fmt1(p.t) + ' sn';
+  var w = M.w[p.y][p.x], d = p.d;
+  function dv(k) { return (w & BIT[(d + k) % 4]) ? 'duvar' : 'açık'; }
+  $('sSensor').textContent = dv(3) + ' / ' + dv(0) + ' / ' + dv(1);
+  $('sKonum').textContent = '(' + p.x + ', ' + p.y + ') ' + YON[d];
+  cv.setAttribute('aria-label', 'Labirent ' + M.n + ' x ' + M.n + '. Robot (' + p.x + ', ' + p.y + ') hücresinde, ' + YON[d] + ' yönüne bakıyor. ' + $('durum').textContent);
+}
+
+var lastTs = null, hudT = 0;
+function frame(ts) {
+  var real = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  try {
+    if (st.playing && st.run) {
+      var sp = +$('hiz').value;
+      if (sp === 0) { st.idx = st.run.tr.length - 1; onStepChange(); }
+      else {
+        st.frac += real * sp;
+        while (st.frac >= 1 && st.playing) { st.frac -= 1; st.idx++; onStepChange(); }
+      }
+    }
+  } catch (e) { console.error(e); st.playing = false; }
+  render();
+  hudT -= real; if (hudT <= 0) { hudT = 0.1; hud(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Olaylar ---------- */
+$('btnBaslat').addEventListener('click', onStart);
+$('btnDuraklat').addEventListener('click', onPause);
+$('btnAdim').addEventListener('click', onStep);
+$('btnSifirla').addEventListener('click', onReset);
+$('btnKarsilastir').addEventListener('click', compare);
+$('btnKodUygula').addEventListener('click', function () { applyCode(false); });
+$('btnYeni').addEventListener('click', function () { $('tohum').value = 1 + Math.floor(Math.random() * 99999); buildMaze(true); });
+$('btnOlustur').addEventListener('click', function () { buildMaze(true); });
+['boyut', 'hedefTip', 'donguler'].forEach(function (id) { $(id).addEventListener('change', function () { buildMaze(true); }); });
+$('tohum').addEventListener('change', function () { buildMaze(true); });
+['algoritma', 'hizliKosu'].forEach(function (id) { $(id).addEventListener('change', function () { if (!st.playing) { st.run = null; st.idx = 0; st.done = false; $('algBilgi').textContent = ALG_AD[$('algoritma').value]; updateButtons(); } }); });
+$('tabHazir').addEventListener('click', function () { $('algBilgi').textContent = ALG_AD[$('algoritma').value]; });
+$('tabKod').addEventListener('click', function () { $('algBilgi').textContent = ALG_AD.kod; });
+
+/* ---------- Başlangıç ---------- */
+buildMaze(false);
+log('Hazır. Labirent ' + M.n + '×' + M.n + ', en kısa yol ' + M.short + ' hücre.');
+if (window.ResizeObserver) new ResizeObserver(fit).observe(cv);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
