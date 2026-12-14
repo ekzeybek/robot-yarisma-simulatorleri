@@ -9,7 +9,7 @@ Robot yarışmalarına hazırlanan öğrenciler ve öğretmenler için **tarayı
 | Simülatör | Durum | Bağlantı |
 | --- | --- | --- |
 | Sumo robot (mini sumo dohyo) | ✅ Hazır | [sumo/index.html](sumo/index.html) |
-| Çizgi izleyen robot (PID) | ✅ Ayrı depoda | [Demo](https://ekzeybek.github.io/cizgi-izleyen-robot-pid/) · [Depo](https://github.com/ekzeybek/cizgi-izleyen-robot-pid) |
+| Çizgi izleyen robot (PID) | ✅ Hazır (kendi deposunda) | [Demo](https://ekzeybek.github.io/cizgi-izleyen-robot-pid/) · [Depo](https://github.com/ekzeybek/cizgi-izleyen-robot-pid) |
 | Labirent çözen robot | ✅ Hazır | [labirent/index.html](labirent/index.html) |
 | Denge robotu | ✅ Hazır | [denge/index.html](denge/index.html) |
 | Engelden kaçan robot | ✅ Hazır | [engel/index.html](engel/index.html) |
